@@ -173,14 +173,14 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
   <div class="wrap">
     <div class="brand"><img src="logo.png?v=4" alt="" width="34" height="34" style="display:block"><h1>Tirsdagsklubben</h1><div class="sub" id="sub"></div></div>
     <nav class="tabs" id="tabs">
-      <a href="#live">Live</a><a href="#indtast">Indtast</a><a href="#tilmeld">Tilmeld</a><a href="#spillere">Spillere</a><a href="#runde">Runde</a><a href="#plan" id="tab-plan" hidden>Plan</a><a href="#info">Info</a>
+      <a href="#live">Live</a><a href="#indtast">Indtast</a><a href="#tilmeld">Tilmeld</a><a href="#spillere">Spillere</a><a href="#runde">Runde</a><a href="#plan">Plan</a><a href="#info">Info</a>
     </nav>
   </div>
 </header>
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 67</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 68</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -768,7 +768,6 @@ function vEvents(){
 function render(){
   let v=S.watch?"live":S.forceView||(location.hash||"#live").slice(1);if(v==="saeson")v="info";
   S.view=["live","indtast","tilmeld","info","spillere","runde","plan"].includes(v)?v:"live";
-  {const tp=$("#tab-plan");if(tp)tp.hidden=!isAdmin()}
   document.querySelectorAll("#tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+S.view?"page":"false"));
   const r=currentRound();
   $("#sub").innerHTML=r?`${r.status==="live"?'<span class="live-dot"></span>Live · ':""}${esc(course(r.course).name)}<br>${esc(fmtDate(r.id))}`:"";
@@ -1305,8 +1304,27 @@ function vRound(){
 }
 // Fanen Plan (administrator og turneringsledere): sæsonplan (kun administratoren), ture og events, andre baner
 function vPlanPage(){
-  if(!isAdmin())return emptyCard("Kun for administratoren","Plan bruges af administratoren og turneringslederne.","");
-  return `<div class="card"><h2>${isOwner()?"Sæsonplan, ture og events":"Ture og events"}</h2><p class="small muted" style="margin:4px 0 0">${isOwner()?"Her planlægger du sæsonerne og banen pr. tirsdag, ture og events, og andre baner til turene.":"Her planlægger du ture og events og andre baner til turene."}</p></div>`+(isOwner()?vPlan():"")+vTrips()+vCourses();
+  const own=isOwner(),adm=isAdmin();
+  const intro=`<div class="card"><h2>Sæsonplan, ture og events</h2><p class="small muted" style="margin:4px 0 0">${own?"Her planlægger du sæsonerne og banen pr. tirsdag, ture og events, og andre baner til turene. Alle medlemmer kan se planen, men kun du kan rette sæsonplanen.":adm?"Alle kan se planen. Som turneringsleder kan du rette ture, events og andre baner. Sæsonplanen retter administratoren.":"Her kan du se, hvornår og hvor vi spiller. Planen laves af administratoren og turneringslederne."}</p></div>`;
+  return intro+(own?vPlan():seasonProgram())+(adm?vTrips()+vCourses():tripsOverview());
+}
+// Skrivebeskyttet sæsonprogram: tirsdagene i aktuelle og kommende sæsoner med bane, første start og finaler
+function seasonProgram(){
+  const today=localIso(new Date());
+  const ps=periods().filter(p=>p.end>=today&&!p.closed);
+  if(!ps.length)return emptyCard("Sæsonplan","Der er ingen kommende sæsoner endnu.","");
+  return ps.map(p=>{
+    const rows=tuesdaysIn(p).map(day=>{const c=courseFor(day),st=startFor(day),past=day<today;
+      return `<tr${past?' style="opacity:.55"':""}><td>${esc(new Date(day+"T12:00:00").toLocaleDateString("da-DK",{day:"numeric",month:"short"}))}${isFinale({id:day})?' <span class="chip">Finale</span>':""}</td><td>${c?esc(course(c).name):'<span class="muted">Ikke valgt</span>'}</td><td class="r">${st?esc(st):"–"}</td></tr>`}).join("");
+    return `<div class="card"><h2>${esc(p.name)}</h2><p class="small muted" style="margin:4px 0 8px">${tuesdaysIn(p).length} tirsdage. De sidste er finaler med ${seasonCfg().finaleMult} gange point.</p><table class="tbl"><thead><tr><th>Tirsdag</th><th>Bane</th><th class="r">1. start</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join("");
+}
+// Skrivebeskyttet oversigt over kommende ture og events
+function tripsOverview(){
+  const today=localIso(new Date());
+  const ts=trips().filter(t=>t.end>=today).sort((a,b)=>a.start.localeCompare(b.start));
+  const f=d=>new Date(d+"T12:00:00").toLocaleDateString("da-DK",{weekday:"short",day:"numeric",month:"short"});
+  return `<div class="card"><h2>Ture og events</h2>${ts.length?ts.map(t=>`<div class="flight"><strong>${esc(t.name)}</strong> <span class="small muted">${esc(f(t.start))}${t.end!==t.start?" til "+esc(f(t.end)):""}</span>${tripProgram(t)}</div>`).join(""):`<p class="muted">Ingen kommende ture eller events.</p>`}<p class="note" style="margin-top:8px">Du tilmelder dig ture og events under <a href="#tilmeld">Tilmeld</a>.</p></div>`;
 }
 
 /* ---------- Handlinger ---------- */
