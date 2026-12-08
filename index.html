@@ -180,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 72</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 73</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -494,7 +494,7 @@ const canAdmin=()=>{const p=D().players[S.demo?S.meDemo:S.me];return !!(p?.admin
 const canOwner=()=>!!D().players[S.demo?S.meDemo:S.me]?.admin;
 const isOwner=()=>canOwner()&&!S.asPlayer;
 const isAdmin=()=>canAdmin()&&!S.asPlayer;
-const ADMIN_ONLY="Det kan kun administratoren.";
+const ADMIN_ONLY="Det kan kun administratoren og turneringslederne.";
 const OWNER_ONLY="Det kan kun administratoren (ikke turneringsledere).";
 // Tee for dagen: spillere og markører gemmer via databasefunktionen set_round_tee, som tjekker at man er markør i bolden
 function setTee(r,pid,tee,msg){return safe(()=>isAdmin()||S.demo?put("rounds/"+r.id,{tees:{...(r.tees||{}),[pid]:tee}},true):S.db.rpcDoc("set_round_tee",{p_rid:r.id,p_pid:pid,p_tee:tee},"rounds/"+r.id),msg)}
@@ -509,7 +509,7 @@ function whoBar(){
   return `<div class="whobar row small">${me?`<span>Du er <strong>${esc(pname(me))}</strong></span>`:`<span class="muted">Du har ikke valgt dit navn</span>`}
     <span class="chip">${isOwner()?"Administrator":isAdmin()?"Turneringsleder":"Spiller"}</span><span class="spacer"></span>
     ${me?`<button class="ghost sm" data-act="logout">Log ud</button>`:""}
-    ${canAdmin()?`<button class="ghost sm" data-act="role">${S.asPlayer?"Tilbage til administrator":"Se som spiller"}</button>`:""}</div>`;
+    ${canAdmin()?`<button class="ghost sm" data-act="role">${S.asPlayer?(canOwner()?"Tilbage til administrator":"Tilbage til turneringsleder"):"Se som spiller"}</button>`:""}</div>`;
 }
 
 /* ---------- Login ---------- */
@@ -565,7 +565,7 @@ function vClaim(){
   return `<div class="card authcard"><img src="logo.png?v=4" alt="Tirsdagsklubben" width="110" height="110" style="display:block;margin:4px auto 12px"><h2>Hvem er du?</h2><p class="muted">Vælg dit navn. Det kan kun gøres én gang, så vælg det rigtige.</p>
     <label class="f">Dit navn<select id="cl-pid"><option value="">Vælg dit navn</option>${free.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></label>
     <button class="primary" data-act="claim">Det er mig</button>
-    ${free.length?"":`<p class="note">Alle navne er taget. Kontakt administratoren.</p>`}
+    ${free.length?"":`<p class="note">Alle navne er taget. Kontakt administratoren eller en turneringsleder.</p>`}
     <p class="note"><button class="ghost sm" data-act="logout">Log ud</button></p></div>`;
 }
 const dguEmail=dgu=>"dgu-"+dgu+"@tirsdagsklubben.dk";
@@ -580,7 +580,7 @@ async function doRegister(){
   if(!validBirth(pw)){toast("Fødselsdatoen skal være 6 cifre som DDMMÅÅ, fx 240763","err");return}
   const {data,error}=await SB.auth.signUp({email:dguEmail(dgu),password:pw});
   if(error){toast(authErr(error),"err");return}
-  if(!data.session){toast("Login er oprettet, men skal bekræftes. Kontakt administratoren.","err");return}
+  if(!data.session){toast("Login er oprettet, men skal bekræftes. Kontakt administratoren eller en turneringsleder.","err");return}
   S.pendingDgu=dgu;toast("Dit login er oprettet. Vælg nu dit navn.","ok");
 }
 async function doClaim(){
@@ -898,9 +898,9 @@ function vEnter0(){
   const r=currentRound();
   if(!r||r.status!=="live") return emptyCard("Ingen aktiv runde","Scorer kan tastes her, når administratoren eller en turneringsleder har startet dagens runde.",`${demoBtn()}`);
   const me=myId();
-  const picker=isAdmin()?`<label class="f">Tast som (administrator)<select id="act-sel"><option value="">Vælg spiller</option>${(r.players||[]).slice().sort((a,b)=>pname(a).localeCompare(pname(b),"da")).map(p=>`<option value="${p}" ${p===me?"selected":""}>${esc(pname(p))}</option>`).join("")}</select></label>`:"";
+  const picker=isAdmin()?`<label class="f">Tast som (turneringsleder)<select id="act-sel"><option value="">Vælg spiller</option>${(r.players||[]).slice().sort((a,b)=>pname(a).localeCompare(pname(b),"da")).map(p=>`<option value="${p}" ${p===me?"selected":""}>${esc(pname(p))}</option>`).join("")}</select></label>`:"";
   if(!me) return whoCard("Vælg dit navn. Du taster for hele din bold, og en makker i bolden taster også. Hvis I taster forskelligt, bliver hullet markeret med rødt.");
-  if(!r.flights?.[me]) return `<div class="card"><h2>Du er ikke med i dagens runde</h2><p class="muted">Du kan kun taste scorer for din egen bold. Spørg administratoren, hvis du mangler på startlisten.</p>${picker}</div>`;
+  if(!r.flights?.[me]) return `<div class="card"><h2>Du er ikke med i dagens runde</h2><p class="muted">Du kan kun taste scorer for din egen bold. Spørg en turneringsleder, hvis du mangler på startlisten.</p>${picker}</div>`;
   const c=courseR(r.course,r.tee),fl=r.flights[me];
   const mates=(r.players||[]).filter(p=>r.flights[p]===fl);
   const all=D().entries[r.id]||{};
@@ -1238,7 +1238,7 @@ function vPlayers(){
     <td class="r">${count(p.id)}</td>${adm?`<td>${logins()[p.id]?`<span class="chip">Login</span> <button class="ghost sm" data-act="resetlogin" data-pid="${p.id}">Nulstil</button>`:'<span class="muted small">Ikke oprettet</span>'}</td>`:""}</tr>`}).join("");
   const missing=ps.filter(p=>p.hi==null).length;
   return `${!me&&!adm?whoCard("Vælg dit navn, så kan du rette dit eget navn og handicap."):""}<div class="card"><h2>Medlemmer</h2>
-    <p class="muted small">${adm?"Som administrator kan du rette alle spillere.":"Du kan kun rette dit eget navn og handicap."} Et nyt handicap bruges fra næste runde.</p>${missing?`<p class="chip warn">${missing} spillere mangler handicap</p>`:""}
+    <p class="muted small">${adm?(isOwner()?"Som administrator kan du rette alle spillere.":"Som turneringsleder kan du rette alle spillere."):"Du kan kun rette dit eget navn og handicap."} Et nyt handicap bruges fra næste runde.</p>${missing?`<p class="chip warn">${missing} spillere mangler handicap</p>`:""}
     ${ps.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>Handicap</th>${rh}${adm?"<th>Login</th>":""}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="muted">Ingen medlemmer endnu. Tilføj gruppen herunder.</p>`}
   </div>
   ${(()=>{const gs=savedGuests();if(!gs.length&&!adm)return "";
@@ -1280,7 +1280,7 @@ function vRound(){
   }else if(r&&r.status==="done"){
     html+=`<div class="card"><div class="row"><span>Seneste runde: ${esc(fmtDate(r.id))} er afsluttet.</span><span class="spacer"></span>${adm&&!r.imported?`<button data-act="reopen">Genåbn</button>`:""}</div>${delUi(r)}</div>`;
   }
-  if(!adm) return html+`<div class="card"><p class="muted" style="margin:0">Kun administratoren kan oprette runder, fordele bolde og afslutte runder.</p></div>`;
+  if(!adm) return html+`<div class="card"><p class="muted" style="margin:0">Kun administratoren og turneringslederne kan oprette runder, fordele bolde og afslutte runder.</p></div>`;
   if(live) return html;
   const ps0=Object.values(D().players).filter(p=>!p.guest).sort((a,b)=>a.name.localeCompare(b.name,"da"));
   if(!ps0.length) return html+emptyCard("Tilføj spillere først","Før I kan starte en runde, skal gruppen være oprettet med navn og handicap.",`<a class="btn" href="#spillere">Gå til Spillere</a>${demoBtn()}`);
