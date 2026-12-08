@@ -180,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 74</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 75</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -1616,9 +1616,11 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("submit",ev=>{ev.preventDefault();if(S.authTab==="reg")doRegister();else doLogin()});
 document.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.dataset?.act==="par"){ev.preventDefault();ev.target.click()}});
-window.addEventListener("hashchange",()=>{S.forceView=null;render()});
+// Skift af fane: start forfra på den nye fane (standardsæson, alt foldet sammen, øverst på siden). Igangværende "Ny runde" bevares.
+function resetView(){Object.assign(S,{period:null,open:null,planOpen:null,tripOpen:null,ctlOpen:false,confirmEnd:false,confirmDel:null,confirmTripDel:null})}
+window.addEventListener("hashchange",()=>{S.forceView=null;resetView();render();window.scrollTo(0,0)});
 // Faneblade virker også, hvis appen ikke må ændre adresselinjen (fx i Claude-appen på iPhone)
-document.addEventListener("click",ev=>{const a=ev.target.closest('#tabs a,a[href^="#"]');if(!a||a.closest("[data-act]"))return;const v=a.getAttribute("href").slice(1);if(!v)return;ev.preventDefault();S.forceView=v;try{history.replaceState(null,"","#"+v)}catch(e){}render();window.scrollTo(0,0)},true);
+document.addEventListener("click",ev=>{const a=ev.target.closest('#tabs a,a[href^="#"]');if(!a||a.closest("[data-act]"))return;const v=a.getAttribute("href").slice(1);if(!v)return;ev.preventDefault();if(v!==S.view)resetView();S.forceView=v;try{history.replaceState(null,"","#"+v)}catch(e){}render();window.scrollTo(0,0)},true);
 
 
 // Tjek mens der tastes: par 3-6, index 1-18 og hvert tal kun én gang. Forkerte felter bliver røde.
