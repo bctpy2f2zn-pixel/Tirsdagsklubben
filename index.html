@@ -180,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 69</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 70</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -982,16 +982,26 @@ function vSeason(){
 function guideCard(){
   const sec=(t,items)=>`<h3 style="margin:16px 0 6px">${t}</h3><ul class="small" style="margin:0;padding-left:20px;line-height:1.55">${items.map(i=>`<li>${i}</li>`).join("")}</ul>`;
   return `<div class="card"><h2>Sådan virker appen</h2>
+  ${sec("Fanerne",[
+    "<strong>Live:</strong> stillingen i dagens runde, mens der spilles.",
+    "<strong>Dagens runde:</strong> her taster markørerne scorer. Før runden laver administratoren eller en turneringsleder bolde og starter runden samme sted.",
+    "<strong>Tilmeld:</strong> til- og afmelding til tirsdage, ture og events.",
+    "<strong>Spillere:</strong> medlemmer og gæster. Her retter du dit eget handicap, din tee og din adgangskode.",
+    "<strong>Plan:</strong> sæsonprogrammet med bane og første start hver tirsdag, og kommende ture og events med baneprogram.",
+    "<strong>Info:</strong> sæsonstillingen, pointmodellen og denne vejledning."])}
   ${sec("Log ind",[
     "Første gang: tryk <strong>Første gang</strong>, skriv dit DGU-nummer og din fødselsdato som DDMMÅÅ, og vælg dit navn.",
     "Bagefter logger du ind med DGU-nummer og adgangskode. Skift adgangskoden under <strong>Spillere</strong>.",
     "Læg appen på hjemmeskærmen (iPhone: Del-knappen i Safari → Føj til hjemmeskærm). Så åbner den som en rigtig app.",
     "Ny version: luk appen helt (stryg den væk) og åbn den igen. Versionsnummeret står nederst på siden."])}
   ${sec("Tilmeld",[
-    "Du kan til- og afmelde dig de næste 3 tirsdage.",
+    "Du kan til- og afmelde dig de næste 3 tirsdage. Bane og første starttid står ved hver dag.",
     "Fra søndag kl. 15 før tirsdagen kan du tilføje gæster, men kun så mange at holdet går op i hele 4-bolde.",
-    "Gæster spiller med, men tæller ikke i sæsonstillingen."])}
+    "Gæster spiller med, men tæller ikke i sæsonstillingen.",
+    "Under <strong>Ture og events</strong> længere nede tilmelder du dig ture og events. Baneprogrammet for hver dag står ved turen.",
+    "Når du har tilmeldt dig, kan du lægge dagen i din kalender."])}
   ${sec("Ude på banen: Dagens runde",[
+    "Når runden er startet, åbner du <strong>Dagens runde</strong>.",
     "Ved første tee melder to i bolden sig som <strong>markører</strong> (\"Jeg er markør\"). Kun de to taster scorer, og de taster for hele bolden.",
     "Vælg din tee for dagen samme sted.",
     "Tast slag pr. hul. Tryk på tallet for at sætte par med det samme.",
@@ -1008,15 +1018,16 @@ function guideCard(){
     "Vil du også have besked, når appen er lukket: åbn appen fra hjemmeskærmen, gå til <strong>Live</strong>, rul ned til \"Birdie-beskeder\" og tryk <strong>Slå birdie-beskeder til</strong> og så <strong>Tillad</strong>. Det skal gøres på hver telefon.",
     "Kommer der ingen beskeder, så tjek at Tirsdag har lov til notifikationer under telefonens Indstillinger → Notifikationer."])}
   ${sec("Sæson og point",[
-    "Info-siden øverst viser sæsonstillingen. Vælg en anden sæson i menuen.",
+    "Info-fanen øverst viser sæsonstillingen. Vælg en anden sæson i menuen.",
     "Hver tirsdag gives point efter placeringen i stableford. Pointmodellen står ovenfor.",
     "Hver sæson slutter med to finaler med dobbelt point."])}
   ${sec("Spillere",[
-    "Du kan selv rette dit navn og dit handicap. Et nyt handicap bruges fra næste runde.",
+    "Du kan selv rette dit navn og dit handicap. Et nyt handicap bruges fra næste runde. Under <strong>Mit teested</strong> vælger du den tee, du normalt spiller fra.",
     "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af administratoren og turneringslederne."])}
   ${sec("Turneringsleder",[
     "Administratoren kan give en spiller rollen <strong>Turneringsleder</strong> under <strong>Spillere</strong>. Turneringslederen klarer den daglige drift sammen med administratoren.",
-    "<strong>Dagens runde:</strong> vælger bane og første starttid pr. tirsdag, retter hvem der spiller under <strong>Ny runde</strong>, trykker <strong>Lav bolde</strong> (appen blander, så folk spiller med flest forskellige), flytter spillere mellem boldene og starter runden. Når runden er i gang, ligger <strong>Styring af runden</strong> sammenfoldet under indtastningen, med bolde, markører og <strong>Afslut runde</strong>. Kan også genåbne og slette runder. Kan også rette spillehandicap og nulstille markører.",
+    "<strong>Før runden, under Dagens runde → Ny runde</strong> i fire trin: 1. vælg dag, bane, første start og dagens match. 2. tjek hvem der spiller (fluebenene kommer fra tilmeldingen og kan rettes). 3. tryk <strong>Lav bolde</strong> (appen blander, så folk spiller med flest forskellige) og flyt evt. spillere. 4. tryk <strong>Start runde</strong>.",
+    "<strong>Under runden</strong> ligger <strong>Styring af runden</strong> sammenfoldet under indtastningen. Tryk <strong>Vis</strong> for bolde, markører, spillehandicap og <strong>Afslut runde</strong>. Afsluttede runder kan genåbnes eller slettes.",
     "<strong>Tilmeld:</strong> tilmelder og fjerner medlemmer og gæster, også gæster før søndag kl. 15. Gæster kan dog kun fylde op til hele 4-bolde.",
     "<strong>Spillere:</strong> tilføjer og retter spillere og gæster, retter handicap og nulstiller login.",
     "<strong>Ture og baner:</strong> opretter og retter ture, events og andre baner under fanen <strong>Plan</strong>. En ny bane oprettes under <strong>Plan</strong> → <strong>Andre baner</strong> med par, index og tees fra scorekortet. Turens runder har deres egen stilling under Info og tæller ikke i sæsonen.",
