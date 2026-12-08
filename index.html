@@ -179,7 +179,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 60</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 61</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -1005,7 +1005,7 @@ function guideCard(){
     "Du kan selv rette dit navn og dit handicap. Et nyt handicap bruges fra næste runde.",
     "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af administratoren."])}
   ${sec("Administrator",[
-    "Under <strong>Runde</strong> laver administratoren sæsonplan og bane pr. tirsdag, trykker <strong>Lav bolde</strong> (appen blander så folk spiller med flest forskellige) og starter og afslutter runden.",
+    "Under <strong>Runde</strong> laver administratoren sæsonplan og bane pr. tirsdag, tjekker hvem der spiller under <strong>Ny runde</strong>, trykker <strong>Lav bolde</strong> (appen blander så folk spiller med flest forskellige) og starter og afslutter runden.",
     "Ture til andre baner: under <strong>Runde</strong> → <strong>Andre baner</strong> oprettes banen med par, index og tees fra scorekortet. Under <strong>Ture</strong> oprettes turen med bane pr. dag. Turens runder har deres egen stilling under Info og tæller ikke i sæsonen."])}
   </div>`;
 }
@@ -1220,20 +1220,9 @@ function vPlayers(){
   </div>`:""}`;
 }
 
-function boldeTop(live){
-  const adm=isAdmin(),day=S.draft?.date||openTuesdays()[0]||nextTuesday();
-  const n=S.draft?Object.values(S.draft.sel).filter(Boolean).length:Object.keys(draftSel(day)).length;
-  const why=S.demo?"Appen er ikke forbundet til databasen lige nu, så bolde kan ikke laves. Luk appen og åbn den igen."
-    :!adm?(canAdmin()?"Du ser appen som spiller. Tryk \"Tilbage til administrator\" øverst.":"Kun administratoren kan lave bolde.")
-    :n<2?"Der skal være mindst 2 spillere tilmeldt.":"";
-  return `<div class="card" id="boldetop" style="border:2px solid var(--flag)"><h2>Lav bolde</h2>
-    <p class="small muted" style="margin:4px 0 10px">${esc(fmtDate(day))} · ${n} spillere${live?" · der er en aktiv runde i gang":""}</p>
-    <button class="primary" data-act="quickshuffle" style="width:100%;font-size:18px;min-height:52px" ${why?"disabled":""}>${S.draft?.flights?"Lav bolde igen":"Lav bolde"} (${n} spillere)</button>
-    ${why?`<p class="alert" style="margin:10px 0 0">${why}</p>`:`<p class="note" style="margin:8px 0 0">Boldene vises længere nede under "Ny runde", hvor du kan flytte spillere og starte runden.</p>`}</div>`;
-}
 function vRound(){
   const r=currentRound(),live=r&&r.status==="live",adm=isAdmin();
-  let html=boldeTop(live);
+  let html="";
   const delUi=x=>!adm||x.imported?"":S.confirmDel===x.id?`<div class="row" style="margin-top:10px"><span class="small"><strong style="color:var(--warn)">Slet runden ${esc(fmtDate(x.id))} med alle scorer?</strong> Det kan ikke fortrydes.</span><span class="spacer"></span><button data-act="nodel">Fortryd</button><button class="danger" data-act="delround" data-rid="${x.id}">Ja, slet</button></div>`:`<div class="row" style="margin-top:10px"><span class="spacer"></span><button class="ghost sm" data-act="askdel" data-rid="${x.id}">Slet runde</button></div>`;
   if(live){
     const nf=Math.max(...Object.values(r.flights||{1:1}));
@@ -1263,21 +1252,29 @@ function vRound(){
   const nfl=d.flights?Math.max(0,...Object.values(d.flights)):0,hist=d.flights?pairHistory(d.date):{};
   const fls=d.flights?Array.from({length:nfl},(_,i)=>i+1).map(n=>{const g=sel.filter(p=>d.flights[p.id]===n);return `<div class="flight"><h3>Bold ${n} <span class="small muted">(${g.length})</span></h3>${g.map(p=>{const mates=g.filter(o=>o.id!==p.id&&hist[pairKey(p.id,o.id)]).length;return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(p.name)}${mates?` <span class="small muted" title="Har spillet med ${mates} i bolden før i sæsonen">↺${mates}</span>`:""}</span><select id="df-${p.id}" data-pid="${p.id}" aria-label="Flyt ${esc(p.name)}">${Array.from({length:nfl+1},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>Bold ${i+1}</option>`).join("")}</select></div>`}).join("")}</div>`}).join("")
     +`<p class="note" style="grid-column:1/-1">${repeatPairs(d.flights,hist)?`${repeatPairs(d.flights,hist)} makkerpar har spillet sammen før i sæsonen (↺).`:"Ingen har spillet sammen før i sæsonen."} Du kan flytte spillere mellem boldene eller trykke "Lav bolde" igen.</p>`:"";
-  html+=`<div class="card"><h2>Ny runde</h2>
-    <div class="row" style="margin:10px 0"><label class="f">Dato<input type="date" id="nr-date" value="${d.date}"></label>
+  const why=S.demo?"Appen er ikke forbundet til databasen lige nu, så bolde kan ikke laves. Luk appen og åbn den igen.":sel.length<2?"Sæt flueben ved mindst 2 spillere under punkt 2.":"";
+  html+=`<div class="card" id="nyrunde" style="border:2px solid var(--flag)"><h2>Ny runde</h2>
+    <p class="small muted" style="margin:4px 0 0">Fire trin: vælg dag, tjek hvem der spiller, lav bolde og start runden.</p>
+    <h3 style="margin-top:14px">1. Dag og bane</h3>
+    <div class="row" style="margin:6px 0 10px"><label class="f">Dato<input type="date" id="nr-date" value="${d.date}"></label>
     <label class="f">Bane<select id="nr-course">${courseIds().map(k=>`<option value="${k}" ${k===d.course?"selected":""}>${esc(course(k).name)}</option>`).join("")}</select></label>
     <label class="f">Tee for gæster og spillere uden valg<select id="nr-tee">${Object.entries(course(d.course).tees||{}).map(([t,v])=>`<option value="${t}" ${t===(d.tee||course(d.course).defaultTee)?"selected":""}>${t} (CR ${String(v.cr).replace(".",",")} / slope ${v.slope})</option>`).join("")}</select></label>
     <label class="f">Første start<input type="time" id="nr-start" value="${esc(startFor(d.date)||"")}" style="width:110px"></label>
     <label class="f">Dagens match<select id="nr-match">${Object.entries(MATCH).map(([k,l])=>`<option value="${k}" ${k===d.match?"selected":""}>${l}</option>`).join("")}</select></label></div>
     <label class="row small" style="margin-bottom:10px"><input type="checkbox" id="nr-counts" ${d.counts?"checked":""}> Tæller i sæsonstillingen (altid som stableford)</label>
     ${isFinale({id:d.date})?`<p class="chip" style="margin:0 0 10px">Finale: ${seasonCfg().finaleMult} gange point</p>`:""}
-    <div class="row" style="margin:6px 0 12px"><button class="primary" data-act="shuffle" ${sel.length<2?"disabled":""}>${d.flights?"Lav bolde igen":"Lav bolde"} (${sel.length} spillere)</button></div>
-    <details id="selbox" ${S.selOpen||!hasSign?"open":""}><summary class="small" style="cursor:pointer;padding:6px 0"><strong>Hvem spiller? (${sel.length})</strong>${hasSign?` · udfyldt fra tilmeldingen til ${esc(fmtDate(d.date))}. Tryk for at rette.`:""}</summary>
+    <h3 style="margin-top:16px">2. Hvem spiller? (${sel.length})</h3>
+    <p class="small muted" style="margin:2px 0 8px">${hasSign?`Fluebenene er sat ud fra tilmeldingen til ${esc(fmtDate(d.date))}. Fjern eller sæt flueben for at rette, før du laver bolde.`:`Ingen har tilmeldt sig ${esc(fmtDate(d.date))} endnu. Sæt flueben ved dem, der spiller.`}</p>
+    <div id="selbox">
     <div class="chk">${ps.map(p=>`<label><input type="checkbox" id="sel-${p.id}" data-pid="${p.id}" ${d.sel[p.id]?"checked":""}> ${esc(p.name)}${p.guest&&p.hi!=null?` <span class="small muted">${String(p.hi).replace(".",",")}</span>`:""}</label>`).join("")}</div>
     <div class="row" style="margin-top:8px"><label class="f" style="flex:1 1 140px">Ny gæst<input id="ng-name" placeholder="Navn" autocomplete="off"></label><label class="f">Handicap<input id="ng-hi" inputmode="decimal" style="width:80px" placeholder="fx 18,4"></label><button data-act="addsavedguest" style="align-self:end">Tilføj gæst</button></div>
-    <p class="note" style="margin-top:6px">Gæster bliver på listen til næste gang. Sæt flueben ved dem, der spiller med. Gæster tæller ikke i stillingen.</p></details>
-    <div class="row" style="margin-top:14px"><span class="spacer"></span>${live?`<span class="small muted">Afslut den aktive runde ovenfor, før du starter en ny.</span>`:""}<button class="primary" data-act="start" ${live||!d.flights||sel.length<2?"disabled":""}>Start runde</button></div>
-    ${fls?`<div class="flights" style="margin-top:12px">${fls}</div>`:`<p class="note">Tryk "Lav bolde", så fordeler appen spillerne i 4- og 3-bolde, så folk spiller med så mange forskellige som muligt i løbet af sæsonen.</p>`}
+    <p class="note" style="margin-top:6px">Gæster bliver på listen til næste gang. Sæt flueben ved dem, der spiller med. Gæster tæller ikke i stillingen.</p></div>
+    <h3 style="margin-top:16px">3. Lav bolde</h3>
+    <button class="primary" data-act="shuffle" style="width:100%;font-size:18px;min-height:52px" ${why?"disabled":""}>${d.flights?"Lav bolde igen":"Lav bolde"} (${sel.length} spillere)</button>
+    ${why?`<p class="alert" style="margin:10px 0 0">${why}</p>`:""}
+    ${fls?`<div class="flights" style="margin-top:12px">${fls}</div>`:`<p class="note">Appen fordeler spillerne i 4- og 3-bolde, så folk spiller med så mange forskellige som muligt i løbet af sæsonen.</p>`}
+    <h3 style="margin-top:16px">4. Start runden</h3>
+    <div class="row" style="margin-top:6px">${live?`<span class="small muted">Afslut den aktive runde ovenfor, før du starter en ny.</span>`:!d.flights?`<span class="small muted">Lav bolde først.</span>`:""}<span class="spacer"></span><button class="primary" data-act="start" ${live||!d.flights||sel.length<2?"disabled":""}>Start runde</button></div>
     ${tripOf(d.date)?`<p class="chip" style="margin:0 0 10px">${esc(tripOf(d.date).name)}: runden tæller i turens stilling</p>`:""}
     ${course(d.course).provisional?`<p class="note">${course(d.course).note?esc(course(d.course).note):`Par og index pr. hul for ${esc(course(d.course).name)} er foreløbige, indtil vi har scorekortet. CR og slope er de rigtige.`}</p>`:""}
   </div>`;
@@ -1334,7 +1331,7 @@ document.addEventListener("click",ev=>{
     if(isNaN(hi)){toast("Skriv gæstens handicap, fx 18,4");return}
     const old=savedGuests().find(g=>g.name.trim().toLowerCase()===name.toLowerCase());
     if(Object.values(D().players).some(p=>!p.guest&&p.name.trim().toLowerCase()===name.toLowerCase())){toast(name+" er allerede medlem","err");return}
-    const id=old?old.id:"g-"+newId();S.selOpen=true;
+    const id=old?old.id:"g-"+newId();
     safe(async()=>{await put("players/"+id,{name,hi,guest:true,active:false},!!old);if(S.draft){S.draft.sel[id]=true;S.draft.flights=null}render()},old?name+" er sat på med handicap "+String(hi).replace(".",","):name+" er tilføjet som gæst");
   }
   else if(a==="ceopen"){S.ce=el.dataset.id?courseToEdit(el.dataset.id):blankCourse();render()}
@@ -1403,14 +1400,6 @@ document.addEventListener("click",ev=>{
     if(isNaN(hi)){toast("Skriv et handicap, fx 18,4");return}
     if(Object.values(D().players).some(p=>p.name.trim().toLowerCase()===name.toLowerCase())){toast(name+" findes allerede på spillerlisten","err");return}
     const guest=$("#np-kind")?.value==="g",id=(guest?"g-":"")+newId();safe(async()=>{await put("players/"+id,guest?{name,hi,guest:true,active:false}:{name,hi,active:true});$("#np-name").value="";$("#np-hi").value=""},name+" er tilføjet. Spilleren står nu under Spillere.");
-  }
-  else if(a==="quickshuffle"){
-    if(!isAdmin()){toast(ADMIN_ONLY,"err");return}
-    if(!S.draft)S.draft=newDraft(openTuesdays()[0]||nextTuesday());
-    const d=S.draft,ids=Object.keys(d.sel).filter(k=>d.sel[k]);
-    d.flights=makeFlights(ids,pairHistory(d.date));render();
-    toast(`${ids.length} spillere er fordelt i ${Math.max(...Object.values(d.flights))} bolde`,"ok");
-    setTimeout(()=>document.querySelector(".flights .flight")?.scrollIntoView({behavior:"smooth",block:"start"}),50);
   }
   else if(a==="gobolde"){S.draft=newDraft(el.dataset.day);S.forceView="runde";try{history.replaceState(null,"","#runde")}catch(e){}render();window.scrollTo(0,0)}
   else if(a==="shuffle"){
@@ -1543,7 +1532,6 @@ document.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev
 window.addEventListener("hashchange",()=>{S.forceView=null;render()});
 // Faneblade virker også, hvis appen ikke må ændre adresselinjen (fx i Claude-appen på iPhone)
 document.addEventListener("click",ev=>{const a=ev.target.closest('#tabs a,a[href^="#"]');if(!a||a.closest("[data-act]"))return;const v=a.getAttribute("href").slice(1);if(!v)return;ev.preventDefault();S.forceView=v;try{history.replaceState(null,"","#"+v)}catch(e){}render();window.scrollTo(0,0)},true);
-document.addEventListener("toggle",ev=>{if(ev.target.id==="selbox")S.selOpen=ev.target.open},true);
 
 
 // Tjek mens der tastes: par 3-6, index 1-18 og hvert tal kun én gang. Forkerte felter bliver røde.
