@@ -173,14 +173,14 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
   <div class="wrap">
     <div class="brand"><img src="logo.png?v=4" alt="" width="34" height="34" style="display:block"><h1>Tirsdagsklubben</h1><div class="sub" id="sub"></div></div>
     <nav class="tabs" id="tabs">
-      <a href="#live">Live</a><a href="#runde" style="flex-grow:2">Dagens runde</a><a href="#tilmeld">Tilmeld</a><a href="#spillere">Spillere</a><a href="#plan">Plan</a><a href="#info">Info</a>
+      <a href="#live">Live</a><a href="#runde" style="flex-grow:2">Dagens runde</a><a href="#tilmeld">Tilmeld</a><a href="#spillere">Medlemmer</a><a href="#plan">Plan</a><a href="#info">Info</a>
     </nav>
   </div>
 </header>
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 77</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 78</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -999,12 +999,12 @@ function guideCard(){
     "<strong>Live:</strong> stillingen i dagens runde, mens der spilles.",
     "<strong>Dagens runde:</strong> her taster markørerne scorer. Før runden laver turneringsledelsen bolde og starter runden samme sted.",
     "<strong>Tilmeld:</strong> til- og afmelding til tirsdage, ture og events.",
-    "<strong>Spillere:</strong> medlemmer og gæster. Her retter du dit eget handicap, din tee og din adgangskode.",
+    "<strong>Medlemmer:</strong> medlemmer og gæster. Her retter du dit eget handicap, din tee og din adgangskode.",
     "<strong>Plan:</strong> sæsonprogrammet med bane og første start hver tirsdag, og kommende ture og events med baneprogram.",
     "<strong>Info:</strong> sæsonstillingen, pointmodellen og denne vejledning."])}
   ${sec("Log ind",[
     "Første gang: tryk <strong>Første gang</strong>, skriv dit DGU-nummer og din fødselsdato som DDMMÅÅ, og vælg dit navn.",
-    "Bagefter logger du ind med DGU-nummer og adgangskode. Skift adgangskoden under <strong>Spillere</strong>.",
+    "Bagefter logger du ind med DGU-nummer og adgangskode. Skift adgangskoden under <strong>Medlemmer</strong>.",
     "Læg appen på hjemmeskærmen (iPhone: Del-knappen i Safari → Føj til hjemmeskærm). Så åbner den som en rigtig app.",
     "Ny version: luk appen helt (stryg den væk) og åbn den igen. Versionsnummeret står nederst på siden."])}
   ${sec("Tilmeld",[
@@ -1035,7 +1035,7 @@ function guideCard(){
     "Info-fanen øverst viser sæsonstillingen. Vælg en anden sæson i menuen.",
     "Hver tirsdag gives point efter placeringen i stableford. Pointmodellen står ovenfor.",
     "Hver sæson slutter med to finaler med dobbelt point."])}
-  ${sec("Spillere",[
+  ${sec("Medlemmer",[
     "Du kan selv rette dit navn og dit handicap. Et nyt handicap bruges fra næste runde. Under <strong>Mit teested</strong> vælger du den tee, du normalt spiller fra.",
     "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af turneringsledelsen."])}
   ${sec("Turneringsledelsen",[
@@ -1043,14 +1043,14 @@ function guideCard(){
     "<strong>Før runden, under Dagens runde → Ny runde</strong> i fire trin: 1. vælg dag, bane, første start, dagens turneringsleder og dagens match. 2. tjek hvem der spiller (fluebenene kommer fra tilmeldingen og kan rettes). 3. tryk <strong>Lav bolde</strong> (appen blander, så folk spiller med flest forskellige) og flyt evt. spillere. 4. tryk <strong>Start runde</strong>.",
     "<strong>Under runden</strong> ligger <strong>Styring af runden</strong> sammenfoldet under indtastningen. Tryk <strong>Vis</strong> for bolde, markører, spillehandicap og <strong>Afslut runde</strong>. Afsluttede runder kan genåbnes eller slettes.",
     "<strong>Tilmeld:</strong> tilmelder og fjerner medlemmer og gæster, også gæster før søndag kl. 15. Gæster kan dog kun fylde op til hele 4-bolde.",
-    "<strong>Spillere:</strong> tilføjer og retter spillere og gæster, retter handicap og nulstiller login.",
+    "<strong>Medlemmer:</strong> tilføjer og retter spillere og gæster, retter handicap og nulstiller login.",
     "<strong>Ture og baner:</strong> opretter og retter ture, events og andre baner under fanen <strong>Plan</strong>. En ny bane oprettes under <strong>Plan</strong> → <strong>Andre baner</strong> med par, index og tees fra scorekortet. Turens runder har deres egen stilling under Info og tæller ikke i sæsonen.",
     "Det, som kun administratoren kan, står under Administrator herunder."])}
   ${sec("Administrator",[
     "Administratoren kan alt det, turneringslederen kan, og derudover:",
     "Lægge <strong>sæsonplanen</strong> under fanen <strong>Plan</strong>: sæsonernes start og slut, antal finaler og bane pr. tirsdag.",
     "Ændre <strong>pointmodellen</strong>.",
-    "Give og fjerne rollen <strong>Turneringsleder</strong> under <strong>Spillere</strong>.",
+    "Give og fjerne rollen <strong>Turneringsleder</strong> under <strong>Medlemmer</strong>.",
     "Slette medlemmer.",
     "Står for udviklingen af appen. Har du ønsker til appen eller finder en fejl, så sig det til administratoren."])}
   </div>`;
@@ -1296,7 +1296,7 @@ function vRound(){
   if(!adm) return html+`<div class="card"><p class="muted" style="margin:0">Kun turneringsledelsen kan oprette runder, fordele bolde og afslutte runder.</p></div>`;
   if(live) return html;
   const ps0=Object.values(D().players).filter(p=>!p.guest).sort((a,b)=>a.name.localeCompare(b.name,"da"));
-  if(!ps0.length) return html+emptyCard("Tilføj spillere først","Før I kan starte en runde, skal gruppen være oprettet med navn og handicap.",`<a class="btn" href="#spillere">Gå til Spillere</a>${demoBtn()}`);
+  if(!ps0.length) return html+emptyCard("Tilføj spillere først","Før I kan starte en runde, skal gruppen være oprettet med navn og handicap.",`<a class="btn" href="#spillere">Gå til Medlemmer</a>${demoBtn()}`);
   const d=S.draft||(S.draft=newDraft(openTuesdays()[0]||nextTuesday()));
   // Gæster: dagens tilmeldte gæster + gemte gæster fra tidligere (uden flueben, til de vælges). Samme navn vises kun én gang.
   const dayG=signupInfo(d.date).guests.map(g=>({id:g.id,name:g.name,hi:g.hi,guest:true}));
@@ -1486,7 +1486,7 @@ document.addEventListener("click",ev=>{
     if(!name){toast("Skriv et navn");return}
     if(isNaN(hi)){toast("Skriv et handicap, fx 18,4");return}
     if(Object.values(D().players).some(p=>p.name.trim().toLowerCase()===name.toLowerCase())){toast(name+" findes allerede på spillerlisten","err");return}
-    const guest=$("#np-kind")?.value==="g",id=(guest?"g-":"")+newId();safe(async()=>{await put("players/"+id,guest?{name,hi,guest:true,active:false}:{name,hi,active:true});$("#np-name").value="";$("#np-hi").value=""},name+" er tilføjet. Spilleren står nu under Spillere.");
+    const guest=$("#np-kind")?.value==="g",id=(guest?"g-":"")+newId();safe(async()=>{await put("players/"+id,guest?{name,hi,guest:true,active:false}:{name,hi,active:true});$("#np-name").value="";$("#np-hi").value=""},name+" er tilføjet. Spilleren står nu under Medlemmer.");
   }
   else if(a==="ctltoggle"){S.ctlOpen=!S.ctlOpen;render()}
   else if(a==="flmove"){if(!isAdmin()||!S.draft?.flights)return;const f=S.draft.flights,n=Number(el.dataset.n),m=n+Number(el.dataset.dir);
