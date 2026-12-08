@@ -173,14 +173,14 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
   <div class="wrap">
     <div class="brand"><img src="logo.png?v=4" alt="" width="34" height="34" style="display:block"><h1>Tirsdagsklubben</h1><div class="sub" id="sub"></div></div>
     <nav class="tabs" id="tabs">
-      <a href="#live">Live</a><a href="#indtast">Indtast</a><a href="#tilmeld">Tilmeld</a><a href="#spillere">Spillere</a><a href="#runde">Runde</a><a href="#plan">Plan</a><a href="#info">Info</a>
+      <a href="#live">Live</a><a href="#runde" style="flex-grow:2">Dagens runde</a><a href="#tilmeld">Tilmeld</a><a href="#spillere">Spillere</a><a href="#plan">Plan</a><a href="#info">Info</a>
     </nav>
   </div>
 </header>
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 68</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 69</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -766,7 +766,7 @@ function vEvents(){
 
 /* ---------- Visninger ---------- */
 function render(){
-  let v=S.watch?"live":S.forceView||(location.hash||"#live").slice(1);if(v==="saeson")v="info";
+  let v=S.watch?"live":S.forceView||(location.hash||"#live").slice(1);if(v==="saeson")v="info";if(v==="indtast")v="runde";
   S.view=["live","indtast","tilmeld","info","spillere","runde","plan"].includes(v)?v:"live";
   document.querySelectorAll("#tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+S.view?"page":"false"));
   const r=currentRound();
@@ -776,7 +776,7 @@ function render(){
   else if(S.stale) b=`<div class="banner"><div class="wrap">Kan ikke hente de nyeste tal lige nu. Det du ser, kan være forældet.</div></div>`;
   $("#banner").innerHTML=b;
   if(S.mode==="loading"&&!S.demo) return;
-  const f={live:vLive,indtast:vEnter,tilmeld:vSignup,info:()=>vSeason()+guideCard(),spillere:vPlayers,runde:vRound,plan:vPlanPage}[S.view];
+  const f={live:vLive,indtast:vEnter,tilmeld:vSignup,info:()=>vSeason()+guideCard(),spillere:vPlayers,runde:vToday,plan:vPlanPage}[S.view];
   const focus=document.activeElement?.id;
   if(!S.demo){const e=Object.entries(logins()).find(([,l])=>S.user&&l.uid===S.user.id);S.me=e?e[0]:null}
   const gate=needsAuth(),claim=!gate&&!S.demo&&!S.watch&&S.loginsLoaded&&!S.me;
@@ -814,7 +814,7 @@ function vEnter(){const h=vEnter0();return currentRound()?.status==="live"?round
 function vLive0(){
   const r=currentRound();
   if(!r&&S.watch) return emptyCard("Ingen runde lige nu","Når Tirsdagsklubben spiller, kan du følge stillingen her.","");
-  if(!r) return emptyCard("Ingen runder endnu","Når en runde er startet under Runde, vises stillingen her og opdaterer sig selv, mens der tastes ude på banen.",`<a class="btn" href="#runde">Start en runde</a>${demoBtn()}`)+pushCard();
+  if(!r) return emptyCard("Ingen runder endnu","Når dagens runde er startet, vises stillingen her og opdaterer sig selv, mens der tastes ude på banen.",`<a class="btn" href="#runde">Start en runde</a>${demoBtn()}`)+pushCard();
   if(S.boardRid!==r.id){S.boardRid=r.id;S.board=r.match||"stb"}
   const key={stb:["stb",-1],gross:["toPar",1],net:["netToPar",1]}[S.board];
   const list=ranked((r.players||[]).map(p=>playerTotals(r,p)),key[0],key[1]);
@@ -894,7 +894,7 @@ function birdieCard(r){
 }
 function vEnter0(){
   const r=currentRound();
-  if(!r||r.status!=="live") return emptyCard("Ingen aktiv runde","Scorer kan tastes, når en runde er startet under Runde.",`<a class="btn" href="#runde">Gå til Runde</a>${demoBtn()}`);
+  if(!r||r.status!=="live") return emptyCard("Ingen aktiv runde","Scorer kan tastes her, når administratoren eller en turneringsleder har startet dagens runde.",`${demoBtn()}`);
   const me=myId();
   const picker=isAdmin()?`<label class="f">Tast som (administrator)<select id="act-sel"><option value="">Vælg spiller</option>${(r.players||[]).slice().sort((a,b)=>pname(a).localeCompare(pname(b),"da")).map(p=>`<option value="${p}" ${p===me?"selected":""}>${esc(pname(p))}</option>`).join("")}</select></label>`:"";
   if(!me) return whoCard("Vælg dit navn. Du taster for hele din bold, og en makker i bolden taster også. Hvis I taster forskelligt, bliver hullet markeret med rødt.");
@@ -991,7 +991,7 @@ function guideCard(){
     "Du kan til- og afmelde dig de næste 3 tirsdage.",
     "Fra søndag kl. 15 før tirsdagen kan du tilføje gæster, men kun så mange at holdet går op i hele 4-bolde.",
     "Gæster spiller med, men tæller ikke i sæsonstillingen."])}
-  ${sec("Ude på banen: Indtast",[
+  ${sec("Ude på banen: Dagens runde",[
     "Ved første tee melder to i bolden sig som <strong>markører</strong> (\"Jeg er markør\"). Kun de to taster scorer, og de taster for hele bolden.",
     "Vælg din tee for dagen samme sted.",
     "Tast slag pr. hul. Tryk på tallet for at sætte par med det samme.",
@@ -1016,7 +1016,7 @@ function guideCard(){
     "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af administratoren og turneringslederne."])}
   ${sec("Turneringsleder",[
     "Administratoren kan give en spiller rollen <strong>Turneringsleder</strong> under <strong>Spillere</strong>. Turneringslederen klarer den daglige drift sammen med administratoren.",
-    "<strong>Runde:</strong> vælger bane og første starttid pr. tirsdag, retter hvem der spiller under <strong>Ny runde</strong>, trykker <strong>Lav bolde</strong> (appen blander, så folk spiller med flest forskellige), flytter spillere mellem boldene og starter, afslutter, genåbner og sletter runder. Kan også rette spillehandicap og nulstille markører.",
+    "<strong>Dagens runde:</strong> vælger bane og første starttid pr. tirsdag, retter hvem der spiller under <strong>Ny runde</strong>, trykker <strong>Lav bolde</strong> (appen blander, så folk spiller med flest forskellige), flytter spillere mellem boldene og starter runden. Når runden er i gang, ligger <strong>Styring af runden</strong> sammenfoldet under indtastningen, med bolde, markører og <strong>Afslut runde</strong>. Kan også genåbne og slette runder. Kan også rette spillehandicap og nulstille markører.",
     "<strong>Tilmeld:</strong> tilmelder og fjerner medlemmer og gæster, også gæster før søndag kl. 15. Gæster kan dog kun fylde op til hele 4-bolde.",
     "<strong>Spillere:</strong> tilføjer og retter spillere og gæster, retter handicap og nulstiller login.",
     "<strong>Ture og baner:</strong> opretter og retter ture, events og andre baner under fanen <strong>Plan</strong>. En ny bane oprettes under <strong>Plan</strong> → <strong>Andre baner</strong> med par, index og tees fra scorekortet. Turens runder har deres egen stilling under Info og tæller ikke i sæsonen.",
@@ -1234,7 +1234,7 @@ function vPlayers(){
       <td class="r">${count(g.id)}</td></tr>${adm?`<tr><td colspan="3" style="border-top:0;padding-top:0"><div class="row"><input id="ph-${g.id}" data-pid="${g.id}" type="tel" inputmode="tel" autocomplete="off" placeholder="Telefonnummer" value="${esc(p?.phone||"")}" style="width:150px" aria-label="Telefon for ${esc(g.name)}">${p?.phone?`<a class="btn sm" href="${esc(smsHref(p.phone,"Hej "+g.name.split(" ")[0]+". "+shareText()))}">📱 Send link</a>`:""}</div></td></tr>`:""}`}).join("");
     return `<div class="card"><h2>Gæster</h2><p class="muted small">Gæster bliver på listen, så de kan sættes på en runde igen. De tæller ikke i stillingen.${adm?" Bliver en gæst medlem af Tirsdagsklubben, så vælg Medlem under navnet.":""}</p>
     ${gs.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>Handicap</th>${rh}</tr></thead><tbody>${gr}</tbody></table></div>`:`<p class="muted small">Ingen gæster endnu.</p>`}</div>`})()}
-  ${me&&D().players[me]?`<div class="card"><h3>Mit teested</h3><p class="small muted" style="margin:0 0 8px">Bruges automatisk, når en runde startes. Du kan også skifte tee på selve dagen under Indtast.</p><div class="row">${myTeeCourses().map(cid=>{const c=course(cid),cur=D().players[me]?.tee?.[cid]||c.defaultTee;return `<label class="f">${esc(c.name)}<select id="pt-${cid}" data-c="${cid}">${Object.entries(c.tees||{}).map(([t,v])=>`<option value="${t}" ${t===cur?"selected":""}>${t} (CR ${String(v.cr).replace(".",",")} / slope ${v.slope})</option>`).join("")}</select></label>`}).join("")}</div></div>`:""}
+  ${me&&D().players[me]?`<div class="card"><h3>Mit teested</h3><p class="small muted" style="margin:0 0 8px">Bruges automatisk, når en runde startes. Du kan også skifte tee på selve dagen under Dagens runde.</p><div class="row">${myTeeCourses().map(cid=>{const c=course(cid),cur=D().players[me]?.tee?.[cid]||c.defaultTee;return `<label class="f">${esc(c.name)}<select id="pt-${cid}" data-c="${cid}">${Object.entries(c.tees||{}).map(([t,v])=>`<option value="${t}" ${t===cur?"selected":""}>${t} (CR ${String(v.cr).replace(".",",")} / slope ${v.slope})</option>`).join("")}</select></label>`}).join("")}</div></div>`:""}
   ${me&&logins()[me]?`<div class="card"><h3>Skift adgangskode</h3>${logins()[me].changed?"":`<p class="small muted" style="margin:0 0 8px">Din adgangskode er stadig din fødselsdato. Den er let at gætte, så skift den gerne.</p>`}
     <div class="row"><label class="f">Nuværende<input id="cp-old" type="password" autocomplete="current-password" style="width:130px"></label><label class="f">Ny<input id="cp-new" type="password" autocomplete="new-password" style="width:130px"></label><label class="f">Gentag ny<input id="cp-new2" type="password" autocomplete="new-password" style="width:130px"></label><button data-act="changepw" style="align-self:end">Skift</button></div></div>`:""}
   ${adm?`<div class="card"><h3>Tilføj spiller</h3>
@@ -1242,6 +1242,13 @@ function vPlayers(){
   </div>`:""}`;
 }
 
+// Fanen "Dagens runde": før start ser administrator/turneringsleder "Ny runde"; når runden er i gang, fylder indtastningen,
+// og styringen af runden (bolde, markører, afslut) ligger sammenfoldet nederst.
+function vToday(){
+  const r=currentRound(),live=r&&r.status==="live";
+  if(live) return vEnter()+(isAdmin()?vRound():"");
+  return isAdmin()?vRound():vEnter();
+}
 function vRound(){
   const r=currentRound(),live=r&&r.status==="live",adm=isAdmin();
   let html="";
@@ -1252,7 +1259,8 @@ function vRound(){
     const fl=Array.from({length:nf},(_,i)=>i+1).map(n=>`<div class="flight"><h3>Bold ${n}${fst(n)}</h3>${(r.players||[]).filter(p=>r.flights[p]===n).map(p=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(pname(p))}</span>${adm?(()=>{const t=playerTotals(r,p),auto=playingHcp(t.hi,courseR(r.course,teeOf(r,p)));return `<label class="small" style="display:flex;align-items:center;gap:4px;margin-left:auto;margin-right:6px">Spillehcp<input id="phc-${p}" data-pid="${p}" inputmode="numeric" enterkeyhint="done" value="${t.phFixed?t.ph:""}" placeholder="${auto}" style="width:52px;text-align:center;padding:4px;${t.phFixed?"border-color:var(--flag);font-weight:700":""}" aria-label="Spillehandicap for ${esc(pname(p))}" title="Tomt felt = beregnet (${auto})"></label>`})():""}${adm?`<select id="fl-${p}" data-act="moveflight" data-pid="${p}" aria-label="Flyt ${esc(pname(p))} til bold">${Array.from({length:nf+1},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>Bold ${i+1}</option>`).join("")}</select>`:""}</div>`).join("")}</div>`).join("");
     const cf=conflictList(r).length;
     const nap=[...new Set(Object.values(r.flights||{}))].filter(n=>!flightStatus(r,n).approved).length;
-    html+=`<div class="card"><div class="row"><h2>Aktiv runde</h2><span class="chip"><span class="live-dot"></span>Live</span></div>
+    if(adm&&!S.ctlOpen&&!S.confirmEnd) html+=`<div class="card"><div class="row"><h2 style="margin:0">Styring af runden</h2><span class="chip"><span class="live-dot"></span>Live</span><span class="spacer"></span><button data-act="ctltoggle">Vis</button></div><p class="small muted" style="margin:6px 0 0">Bolde, markører, spillehandicap og <strong>Afslut runde</strong>.</p></div>`;
+    else html+=`<div class="card"><div class="row"><h2>Aktiv runde</h2><span class="chip"><span class="live-dot"></span>Live</span>${adm?`<span class="spacer"></span><button data-act="ctltoggle">Skjul</button>`:""}</div>
       <p class="muted">${esc(fmtDate(r.id))}${(r.start||startFor(r.id.slice(0,10)))?" · første start kl. "+esc(r.start||startFor(r.id.slice(0,10))):""} · ${esc(course(r.course).name)} · tee ${esc(r.tee||course(r.course).defaultTee)} · ${MATCH[r.match||"stb"]} · ${(r.players||[]).length} spillere</p>
       <div class="flights">${fl}</div>${S.confirmEnd?"":delUi(r)}
       ${!adm?"":`<div class="row" style="margin-top:14px">${S.confirmEnd?`<span class="small">${cf?`<strong style="color:var(--warn)">${cf} afvigelser er ikke rettet.</strong> `:""}${nap?`<strong style="color:var(--warn)">${nap} ${nap===1?"bold har":"bolde har"} ikke godkendt scorekortet.</strong> `:""}${cf||nap?"Afslut alligevel":"Afslut runden og giv sæsonpoint"}?</span><span class="spacer"></span><button data-act="noend">Fortryd</button><button class="danger" data-act="end">Ja, afslut</button>`:`<span class="spacer"></span><button class="primary" data-act="askend">Afslut runde</button>`}</div>`}</div>`;
@@ -1260,6 +1268,7 @@ function vRound(){
     html+=`<div class="card"><div class="row"><span>Seneste runde: ${esc(fmtDate(r.id))} er afsluttet.</span><span class="spacer"></span>${adm&&!r.imported?`<button data-act="reopen">Genåbn</button>`:""}</div>${delUi(r)}</div>`;
   }
   if(!adm) return html+`<div class="card"><p class="muted" style="margin:0">Kun administratoren kan oprette runder, fordele bolde og afslutte runder.</p></div>`;
+  if(live) return html;
   const ps0=Object.values(D().players).filter(p=>!p.guest).sort((a,b)=>a.name.localeCompare(b.name,"da"));
   if(!ps0.length) return html+emptyCard("Tilføj spillere først","Før I kan starte en runde, skal gruppen være oprettet med navn og handicap.",`<a class="btn" href="#spillere">Gå til Spillere</a>${demoBtn()}`);
   const d=S.draft||(S.draft=newDraft(openTuesdays()[0]||nextTuesday()));
@@ -1447,6 +1456,7 @@ document.addEventListener("click",ev=>{
     if(Object.values(D().players).some(p=>p.name.trim().toLowerCase()===name.toLowerCase())){toast(name+" findes allerede på spillerlisten","err");return}
     const guest=$("#np-kind")?.value==="g",id=(guest?"g-":"")+newId();safe(async()=>{await put("players/"+id,guest?{name,hi,guest:true,active:false}:{name,hi,active:true});$("#np-name").value="";$("#np-hi").value=""},name+" er tilføjet. Spilleren står nu under Spillere.");
   }
+  else if(a==="ctltoggle"){S.ctlOpen=!S.ctlOpen;render()}
   else if(a==="gobolde"){S.draft=newDraft(el.dataset.day);S.forceView="runde";try{history.replaceState(null,"","#runde")}catch(e){}render();window.scrollTo(0,0)}
   else if(a==="shuffle"){
     const d=S.draft,ids=Object.keys(d.sel).filter(k=>d.sel[k]);
@@ -1501,7 +1511,7 @@ document.addEventListener("click",ev=>{
     const all=D().entries[r.id]||(D().entries[r.id]={});
     const e={...clone(all[me]),drop:[...new Set([...(all[me].drop||[]),other])],approved:false};
     all[me]=e;S.swapAsk=false;render();if(!S.demo)queueSave(r.id,me,e);
-    toast(pname(other)+" er ikke længere markør. Den nye markør trykker nu \"Jeg er markør\" under Indtast.","ok");
+    toast(pname(other)+" er ikke længere markør. Den nye markør trykker nu \"Jeg er markør\" under Dagens runde.","ok");
   }
   else if(a==="resetmarkers"){
     const r=currentRound();if(!isAdmin()||!r)return;const fl=Number(el.dataset.fl);
