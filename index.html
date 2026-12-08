@@ -180,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 62</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 63</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -1013,7 +1013,14 @@ function guideCard(){
     "Hver sæson slutter med to finaler med dobbelt point."])}
   ${sec("Spillere",[
     "Du kan selv rette dit navn og dit handicap. Et nyt handicap bruges fra næste runde.",
-    "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af administratoren."])}
+    "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af administratoren og turneringslederne."])}
+  ${sec("Turneringsleder",[
+    "Administratoren kan give en spiller rollen <strong>Turneringsleder</strong> under <strong>Spillere</strong>. Turneringslederen klarer den daglige drift sammen med administratoren.",
+    "<strong>Runde:</strong> vælger bane og første starttid pr. tirsdag, retter hvem der spiller under <strong>Ny runde</strong>, trykker <strong>Lav bolde</strong>, flytter spillere mellem boldene og starter, afslutter, genåbner og sletter runder. Kan også rette spillehandicap og nulstille markører.",
+    "<strong>Tilmeld:</strong> tilmelder og fjerner medlemmer og gæster, også gæster før søndag kl. 15. Gæster kan dog kun fylde op til hele 4-bolde.",
+    "<strong>Spillere:</strong> tilføjer og retter spillere og gæster, retter handicap og nulstiller login.",
+    "<strong>Ture og baner:</strong> opretter og retter ture, events og andre baner.",
+    "Kun administratoren kan ændre sæsonplan og pointmodel, give roller og slette medlemmer."])}
   ${sec("Administrator",[
     "Under <strong>Runde</strong> laver administratoren sæsonplan og bane pr. tirsdag, tjekker hvem der spiller under <strong>Ny runde</strong>, trykker <strong>Lav bolde</strong> (appen blander så folk spiller med flest forskellige) og starter og afslutter runden.",
     "Ture til andre baner: under <strong>Runde</strong> → <strong>Andre baner</strong> oprettes banen med par, index og tees fra scorekortet. Under <strong>Ture</strong> oprettes turen med bane pr. dag. Turens runder har deres egen stilling under Info og tæller ikke i sæsonen."])}
