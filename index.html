@@ -180,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 69</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 75</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -256,7 +256,10 @@ const tripOf=day=>trips().find(t=>day>=t.start&&day<=t.end);
 const tripById=id=>trips().find(t=>t.id===id);
 function daysIn(t){const out=[];const d=new Date(t.start+"T12:00:00");while(localIso(d)<=t.end&&out.length<31){out.push(localIso(d));d.setDate(d.getDate()+1)}return out}
 const dayCourse=day=>tripOf(day)?.days?.[day]||courseFor(day);
-function newDraft(day){return {date:day,course:dayCourse(day)||"old",match:"stb",counts:!tripOf(day)&&!!livePeriodOf(day),sel:draftSel(day),flights:null}}
+// Mulige turneringsledere for dagen: administratoren og spillere med rollen Turneringsleder
+function leaderIds(){return Object.entries(D().players).filter(([id,p])=>!p.guest&&(p.admin||p.coadmin)).sort((a,b)=>a[1].name.localeCompare(b[1].name,"da")).map(([id])=>id)}
+const leaderOpts=cur=>`<option value="">Ikke valgt</option>`+leaderIds().map(id=>`<option value="${id}" ${id===cur?"selected":""}>${esc(pname(id))}</option>`).join("");
+function newDraft(day){return {leader:leaderIds().includes(myId())?myId():"",date:day,course:dayCourse(day)||"old",match:"stb",counts:!tripOf(day)&&!!livePeriodOf(day),sel:draftSel(day),flights:null}}
 const seasonCfg = () => ({...SEASON_DEFAULT, ...(D().config?.season||{})});
 const pname = id => D().players[id]?.name || "Ukendt spiller";
 
@@ -494,7 +497,7 @@ const canAdmin=()=>{const p=D().players[S.demo?S.meDemo:S.me];return !!(p?.admin
 const canOwner=()=>!!D().players[S.demo?S.meDemo:S.me]?.admin;
 const isOwner=()=>canOwner()&&!S.asPlayer;
 const isAdmin=()=>canAdmin()&&!S.asPlayer;
-const ADMIN_ONLY="Det kan kun administratoren.";
+const ADMIN_ONLY="Det kan kun administratoren og turneringslederne.";
 const OWNER_ONLY="Det kan kun administratoren (ikke turneringsledere).";
 // Tee for dagen: spillere og markører gemmer via databasefunktionen set_round_tee, som tjekker at man er markør i bolden
 function setTee(r,pid,tee,msg){return safe(()=>isAdmin()||S.demo?put("rounds/"+r.id,{tees:{...(r.tees||{}),[pid]:tee}},true):S.db.rpcDoc("set_round_tee",{p_rid:r.id,p_pid:pid,p_tee:tee},"rounds/"+r.id),msg)}
@@ -509,7 +512,7 @@ function whoBar(){
   return `<div class="whobar row small">${me?`<span>Du er <strong>${esc(pname(me))}</strong></span>`:`<span class="muted">Du har ikke valgt dit navn</span>`}
     <span class="chip">${isOwner()?"Administrator":isAdmin()?"Turneringsleder":"Spiller"}</span><span class="spacer"></span>
     ${me?`<button class="ghost sm" data-act="logout">Log ud</button>`:""}
-    ${canAdmin()?`<button class="ghost sm" data-act="role">${S.asPlayer?"Tilbage til administrator":"Se som spiller"}</button>`:""}</div>`;
+    ${canAdmin()?`<button class="ghost sm" data-act="role">${S.asPlayer?(canOwner()?"Tilbage til administrator":"Tilbage til turneringsleder"):"Se som spiller"}</button>`:""}</div>`;
 }
 
 /* ---------- Login ---------- */
@@ -565,7 +568,7 @@ function vClaim(){
   return `<div class="card authcard"><img src="logo.png?v=4" alt="Tirsdagsklubben" width="110" height="110" style="display:block;margin:4px auto 12px"><h2>Hvem er du?</h2><p class="muted">Vælg dit navn. Det kan kun gøres én gang, så vælg det rigtige.</p>
     <label class="f">Dit navn<select id="cl-pid"><option value="">Vælg dit navn</option>${free.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></label>
     <button class="primary" data-act="claim">Det er mig</button>
-    ${free.length?"":`<p class="note">Alle navne er taget. Kontakt administratoren.</p>`}
+    ${free.length?"":`<p class="note">Alle navne er taget. Kontakt administratoren eller en turneringsleder.</p>`}
     <p class="note"><button class="ghost sm" data-act="logout">Log ud</button></p></div>`;
 }
 const dguEmail=dgu=>"dgu-"+dgu+"@tirsdagsklubben.dk";
@@ -580,7 +583,7 @@ async function doRegister(){
   if(!validBirth(pw)){toast("Fødselsdatoen skal være 6 cifre som DDMMÅÅ, fx 240763","err");return}
   const {data,error}=await SB.auth.signUp({email:dguEmail(dgu),password:pw});
   if(error){toast(authErr(error),"err");return}
-  if(!data.session){toast("Login er oprettet, men skal bekræftes. Kontakt administratoren.","err");return}
+  if(!data.session){toast("Login er oprettet, men skal bekræftes. Kontakt administratoren eller en turneringsleder.","err");return}
   S.pendingDgu=dgu;toast("Dit login er oprettet. Vælg nu dit navn.","ok");
 }
 async function doClaim(){
@@ -651,6 +654,8 @@ function makeFlights(ids,hist){
   }
   const fl={};best.forEach((gr,i)=>gr.forEach(p=>fl[p]=i+1));return fl;
 }
+// Fjern tomme bolde, så numrene er 1, 2, 3 ... uden huller (rækkefølgen bevares)
+function compactFlights(f){const used=[...new Set(Object.values(f))].sort((a,b)=>a-b),map={};used.forEach((n,i)=>map[n]=i+1);Object.keys(f).forEach(k=>f[k]=map[f[k]])}
 function repeatPairs(fl,hist){let n=0;const by={};Object.entries(fl).forEach(([p,f])=>(by[f]=by[f]||[]).push(p));Object.values(by).forEach(g=>{for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)if(hist[pairKey(g[i],g[j])])n++});return n}
 function draftSel(day){
   const info=signupInfo(day),sel={};
@@ -808,7 +813,7 @@ function scorecard(r,t){
 // Dato og bane øverst under Live og Indtast
 function roundBar(){const r=currentRound();if(!r)return "";const day=(r.date||r.id).slice(0,10),t=r.trip?tripById(r.trip):null,st=r.start||startFor(day);
   const dt=new Date(day+"T12:00:00").toLocaleDateString("da-DK",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase());
-  return `<div class="card roundbar" style="padding:12px 16px"><div style="font-family:var(--display);font-weight:700;font-size:22px">${esc(dt)}</div><div class="muted">${t?esc(t.name)+" · ":""}${esc(course(r.course).name)}${st?" · første start kl. "+esc(st):""}${r.status&&r.status!=="live"?" · afsluttet":""}</div></div>`}
+  return `<div class="card roundbar" style="padding:12px 16px"><div style="font-family:var(--display);font-weight:700;font-size:22px">${esc(dt)}</div><div class="muted">${t?esc(t.name)+" · ":""}${esc(course(r.course).name)}${st?" · første start kl. "+esc(st):""}${r.status&&r.status!=="live"?" · afsluttet":""}</div>${r.leader?`<div style="margin-top:6px">Dagens turneringsleder: <strong>${esc(pname(r.leader))}</strong></div>`:""}</div>`}
 function vLive(){const h=vLive0();return currentRound()?roundBar()+h:h}
 function vEnter(){const h=vEnter0();return currentRound()?.status==="live"?roundBar()+h:h}
 function vLive0(){
@@ -896,9 +901,9 @@ function vEnter0(){
   const r=currentRound();
   if(!r||r.status!=="live") return emptyCard("Ingen aktiv runde","Scorer kan tastes her, når administratoren eller en turneringsleder har startet dagens runde.",`${demoBtn()}`);
   const me=myId();
-  const picker=isAdmin()?`<label class="f">Tast som (administrator)<select id="act-sel"><option value="">Vælg spiller</option>${(r.players||[]).slice().sort((a,b)=>pname(a).localeCompare(pname(b),"da")).map(p=>`<option value="${p}" ${p===me?"selected":""}>${esc(pname(p))}</option>`).join("")}</select></label>`:"";
+  const picker=isAdmin()?`<label class="f">Tast som (turneringsleder)<select id="act-sel"><option value="">Vælg spiller</option>${(r.players||[]).slice().sort((a,b)=>pname(a).localeCompare(pname(b),"da")).map(p=>`<option value="${p}" ${p===me?"selected":""}>${esc(pname(p))}</option>`).join("")}</select></label>`:"";
   if(!me) return whoCard("Vælg dit navn. Du taster for hele din bold, og en makker i bolden taster også. Hvis I taster forskelligt, bliver hullet markeret med rødt.");
-  if(!r.flights?.[me]) return `<div class="card"><h2>Du er ikke med i dagens runde</h2><p class="muted">Du kan kun taste scorer for din egen bold. Spørg administratoren, hvis du mangler på startlisten.</p>${picker}</div>`;
+  if(!r.flights?.[me]) return `<div class="card"><h2>Du er ikke med i dagens runde</h2><p class="muted">Du kan kun taste scorer for din egen bold. Spørg en turneringsleder, hvis du mangler på startlisten.</p>${picker}</div>`;
   const c=courseR(r.course,r.tee),fl=r.flights[me];
   const mates=(r.players||[]).filter(p=>r.flights[p]===fl);
   const all=D().entries[r.id]||{};
@@ -982,16 +987,26 @@ function vSeason(){
 function guideCard(){
   const sec=(t,items)=>`<h3 style="margin:16px 0 6px">${t}</h3><ul class="small" style="margin:0;padding-left:20px;line-height:1.55">${items.map(i=>`<li>${i}</li>`).join("")}</ul>`;
   return `<div class="card"><h2>Sådan virker appen</h2>
+  ${sec("Fanerne",[
+    "<strong>Live:</strong> stillingen i dagens runde, mens der spilles.",
+    "<strong>Dagens runde:</strong> her taster markørerne scorer. Før runden laver administratoren eller en turneringsleder bolde og starter runden samme sted.",
+    "<strong>Tilmeld:</strong> til- og afmelding til tirsdage, ture og events.",
+    "<strong>Spillere:</strong> medlemmer og gæster. Her retter du dit eget handicap, din tee og din adgangskode.",
+    "<strong>Plan:</strong> sæsonprogrammet med bane og første start hver tirsdag, og kommende ture og events med baneprogram.",
+    "<strong>Info:</strong> sæsonstillingen, pointmodellen og denne vejledning."])}
   ${sec("Log ind",[
     "Første gang: tryk <strong>Første gang</strong>, skriv dit DGU-nummer og din fødselsdato som DDMMÅÅ, og vælg dit navn.",
     "Bagefter logger du ind med DGU-nummer og adgangskode. Skift adgangskoden under <strong>Spillere</strong>.",
     "Læg appen på hjemmeskærmen (iPhone: Del-knappen i Safari → Føj til hjemmeskærm). Så åbner den som en rigtig app.",
     "Ny version: luk appen helt (stryg den væk) og åbn den igen. Versionsnummeret står nederst på siden."])}
   ${sec("Tilmeld",[
-    "Du kan til- og afmelde dig de næste 3 tirsdage.",
+    "Du kan til- og afmelde dig de næste 3 tirsdage. Bane og første starttid står ved hver dag.",
     "Fra søndag kl. 15 før tirsdagen kan du tilføje gæster, men kun så mange at holdet går op i hele 4-bolde.",
-    "Gæster spiller med, men tæller ikke i sæsonstillingen."])}
+    "Gæster spiller med, men tæller ikke i sæsonstillingen.",
+    "Under <strong>Ture og events</strong> længere nede tilmelder du dig ture og events. Baneprogrammet for hver dag står ved turen.",
+    "Når du har tilmeldt dig, kan du lægge dagen i din kalender."])}
   ${sec("Ude på banen: Dagens runde",[
+    "Når runden er startet, åbner du <strong>Dagens runde</strong>.",
     "Ved første tee melder to i bolden sig som <strong>markører</strong> (\"Jeg er markør\"). Kun de to taster scorer, og de taster for hele bolden.",
     "Vælg din tee for dagen samme sted.",
     "Tast slag pr. hul. Tryk på tallet for at sætte par med det samme.",
@@ -1008,15 +1023,16 @@ function guideCard(){
     "Vil du også have besked, når appen er lukket: åbn appen fra hjemmeskærmen, gå til <strong>Live</strong>, rul ned til \"Birdie-beskeder\" og tryk <strong>Slå birdie-beskeder til</strong> og så <strong>Tillad</strong>. Det skal gøres på hver telefon.",
     "Kommer der ingen beskeder, så tjek at Tirsdag har lov til notifikationer under telefonens Indstillinger → Notifikationer."])}
   ${sec("Sæson og point",[
-    "Info-siden øverst viser sæsonstillingen. Vælg en anden sæson i menuen.",
+    "Info-fanen øverst viser sæsonstillingen. Vælg en anden sæson i menuen.",
     "Hver tirsdag gives point efter placeringen i stableford. Pointmodellen står ovenfor.",
     "Hver sæson slutter med to finaler med dobbelt point."])}
   ${sec("Spillere",[
-    "Du kan selv rette dit navn og dit handicap. Et nyt handicap bruges fra næste runde.",
+    "Du kan selv rette dit navn og dit handicap. Et nyt handicap bruges fra næste runde. Under <strong>Mit teested</strong> vælger du den tee, du normalt spiller fra.",
     "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af administratoren og turneringslederne."])}
   ${sec("Turneringsleder",[
     "Administratoren kan give en spiller rollen <strong>Turneringsleder</strong> under <strong>Spillere</strong>. Turneringslederen klarer den daglige drift sammen med administratoren.",
-    "<strong>Dagens runde:</strong> vælger bane og første starttid pr. tirsdag, retter hvem der spiller under <strong>Ny runde</strong>, trykker <strong>Lav bolde</strong> (appen blander, så folk spiller med flest forskellige), flytter spillere mellem boldene og starter runden. Når runden er i gang, ligger <strong>Styring af runden</strong> sammenfoldet under indtastningen, med bolde, markører og <strong>Afslut runde</strong>. Kan også genåbne og slette runder. Kan også rette spillehandicap og nulstille markører.",
+    "<strong>Før runden, under Dagens runde → Ny runde</strong> i fire trin: 1. vælg dag, bane, første start, dagens turneringsleder og dagens match. 2. tjek hvem der spiller (fluebenene kommer fra tilmeldingen og kan rettes). 3. tryk <strong>Lav bolde</strong> (appen blander, så folk spiller med flest forskellige) og flyt evt. spillere. 4. tryk <strong>Start runde</strong>.",
+    "<strong>Under runden</strong> ligger <strong>Styring af runden</strong> sammenfoldet under indtastningen. Tryk <strong>Vis</strong> for bolde, markører, spillehandicap og <strong>Afslut runde</strong>. Afsluttede runder kan genåbnes eller slettes.",
     "<strong>Tilmeld:</strong> tilmelder og fjerner medlemmer og gæster, også gæster før søndag kl. 15. Gæster kan dog kun fylde op til hele 4-bolde.",
     "<strong>Spillere:</strong> tilføjer og retter spillere og gæster, retter handicap og nulstiller login.",
     "<strong>Ture og baner:</strong> opretter og retter ture, events og andre baner under fanen <strong>Plan</strong>. En ny bane oprettes under <strong>Plan</strong> → <strong>Andre baner</strong> med par, index og tees fra scorekortet. Turens runder har deres egen stilling under Info og tæller ikke i sæsonen.",
@@ -1225,7 +1241,7 @@ function vPlayers(){
     <td class="r">${count(p.id)}</td>${adm?`<td>${logins()[p.id]?`<span class="chip">Login</span> <button class="ghost sm" data-act="resetlogin" data-pid="${p.id}">Nulstil</button>`:'<span class="muted small">Ikke oprettet</span>'}</td>`:""}</tr>`}).join("");
   const missing=ps.filter(p=>p.hi==null).length;
   return `${!me&&!adm?whoCard("Vælg dit navn, så kan du rette dit eget navn og handicap."):""}<div class="card"><h2>Medlemmer</h2>
-    <p class="muted small">${adm?"Som administrator kan du rette alle spillere.":"Du kan kun rette dit eget navn og handicap."} Et nyt handicap bruges fra næste runde.</p>${missing?`<p class="chip warn">${missing} spillere mangler handicap</p>`:""}
+    <p class="muted small">${adm?(isOwner()?"Som administrator kan du rette alle spillere.":"Som turneringsleder kan du rette alle spillere."):"Du kan kun rette dit eget navn og handicap."} Et nyt handicap bruges fra næste runde.</p>${missing?`<p class="chip warn">${missing} spillere mangler handicap</p>`:""}
     ${ps.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>Handicap</th>${rh}${adm?"<th>Login</th>":""}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="muted">Ingen medlemmer endnu. Tilføj gruppen herunder.</p>`}
   </div>
   ${(()=>{const gs=savedGuests();if(!gs.length&&!adm)return "";
@@ -1259,15 +1275,16 @@ function vRound(){
     const fl=Array.from({length:nf},(_,i)=>i+1).map(n=>`<div class="flight"><h3>Bold ${n}${fst(n)}</h3>${(r.players||[]).filter(p=>r.flights[p]===n).map(p=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(pname(p))}</span>${adm?(()=>{const t=playerTotals(r,p),auto=playingHcp(t.hi,courseR(r.course,teeOf(r,p)));return `<label class="small" style="display:flex;align-items:center;gap:4px;margin-left:auto;margin-right:6px">Spillehcp<input id="phc-${p}" data-pid="${p}" inputmode="numeric" enterkeyhint="done" value="${t.phFixed?t.ph:""}" placeholder="${auto}" style="width:52px;text-align:center;padding:4px;${t.phFixed?"border-color:var(--flag);font-weight:700":""}" aria-label="Spillehandicap for ${esc(pname(p))}" title="Tomt felt = beregnet (${auto})"></label>`})():""}${adm?`<select id="fl-${p}" data-act="moveflight" data-pid="${p}" aria-label="Flyt ${esc(pname(p))} til bold">${Array.from({length:nf+1},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>Bold ${i+1}</option>`).join("")}</select>`:""}</div>`).join("")}</div>`).join("");
     const cf=conflictList(r).length;
     const nap=[...new Set(Object.values(r.flights||{}))].filter(n=>!flightStatus(r,n).approved).length;
-    if(adm&&!S.ctlOpen&&!S.confirmEnd) html+=`<div class="card"><div class="row"><h2 style="margin:0">Styring af runden</h2><span class="chip"><span class="live-dot"></span>Live</span><span class="spacer"></span><button data-act="ctltoggle">Vis</button></div><p class="small muted" style="margin:6px 0 0">Bolde, markører, spillehandicap og <strong>Afslut runde</strong>.</p></div>`;
+    if(adm&&!S.ctlOpen&&!S.confirmEnd) html+=`<div class="card"><div class="row"><h2 style="margin:0">Styring af runden</h2><span class="chip"><span class="live-dot"></span>Live</span><span class="spacer"></span><button data-act="ctltoggle">Vis</button></div><p class="small muted" style="margin:6px 0 0">Turneringsleder, bolde, markører, spillehandicap og <strong>Afslut runde</strong>.</p></div>`;
     else html+=`<div class="card"><div class="row"><h2>Aktiv runde</h2><span class="chip"><span class="live-dot"></span>Live</span>${adm?`<span class="spacer"></span><button data-act="ctltoggle">Skjul</button>`:""}</div>
       <p class="muted">${esc(fmtDate(r.id))}${(r.start||startFor(r.id.slice(0,10)))?" · første start kl. "+esc(r.start||startFor(r.id.slice(0,10))):""} · ${esc(course(r.course).name)} · tee ${esc(r.tee||course(r.course).defaultTee)} · ${MATCH[r.match||"stb"]} · ${(r.players||[]).length} spillere</p>
+      ${adm?`<label class="f" style="margin:4px 0 10px;max-width:260px">Dagens turneringsleder<select id="rl-leader">${leaderOpts(r.leader)}</select></label>`:""}
       <div class="flights">${fl}</div>${S.confirmEnd?"":delUi(r)}
       ${!adm?"":`<div class="row" style="margin-top:14px">${S.confirmEnd?`<span class="small">${cf?`<strong style="color:var(--warn)">${cf} afvigelser er ikke rettet.</strong> `:""}${nap?`<strong style="color:var(--warn)">${nap} ${nap===1?"bold har":"bolde har"} ikke godkendt scorekortet.</strong> `:""}${cf||nap?"Afslut alligevel":"Afslut runden og giv sæsonpoint"}?</span><span class="spacer"></span><button data-act="noend">Fortryd</button><button class="danger" data-act="end">Ja, afslut</button>`:`<span class="spacer"></span><button class="primary" data-act="askend">Afslut runde</button>`}</div>`}</div>`;
   }else if(r&&r.status==="done"){
     html+=`<div class="card"><div class="row"><span>Seneste runde: ${esc(fmtDate(r.id))} er afsluttet.</span><span class="spacer"></span>${adm&&!r.imported?`<button data-act="reopen">Genåbn</button>`:""}</div>${delUi(r)}</div>`;
   }
-  if(!adm) return html+`<div class="card"><p class="muted" style="margin:0">Kun administratoren kan oprette runder, fordele bolde og afslutte runder.</p></div>`;
+  if(!adm) return html+`<div class="card"><p class="muted" style="margin:0">Kun administratoren og turneringslederne kan oprette runder, fordele bolde og afslutte runder.</p></div>`;
   if(live) return html;
   const ps0=Object.values(D().players).filter(p=>!p.guest).sort((a,b)=>a.name.localeCompare(b.name,"da"));
   if(!ps0.length) return html+emptyCard("Tilføj spillere først","Før I kan starte en runde, skal gruppen være oprettet med navn og handicap.",`<a class="btn" href="#spillere">Gå til Spillere</a>${demoBtn()}`);
@@ -1281,8 +1298,13 @@ function vRound(){
   const hasSign=signupInfo(d.date).members.length>0;
   const sel=ps.filter(p=>d.sel[p.id]);
   const nfl=d.flights?Math.max(0,...Object.values(d.flights)):0,hist=d.flights?pairHistory(d.date):{};
-  const fls=d.flights?Array.from({length:nfl},(_,i)=>i+1).map(n=>{const g=sel.filter(p=>d.flights[p.id]===n);return `<div class="flight"><h3>Bold ${n} <span class="small muted">(${g.length})</span></h3>${g.map(p=>{const mates=g.filter(o=>o.id!==p.id&&hist[pairKey(p.id,o.id)]).length;return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(p.name)}${mates?` <span class="small muted" title="Har spillet med ${mates} i bolden før i sæsonen">↺${mates}</span>`:""}</span><select id="df-${p.id}" data-pid="${p.id}" aria-label="Flyt ${esc(p.name)}">${Array.from({length:nfl+1},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>Bold ${i+1}</option>`).join("")}</select></div>`}).join("")}</div>`}).join("")
-    +`<p class="note" style="grid-column:1/-1">${repeatPairs(d.flights,hist)?`${repeatPairs(d.flights,hist)} makkerpar har spillet sammen før i sæsonen (↺).`:"Ingen har spillet sammen før i sæsonen."} Du kan flytte spillere mellem boldene eller trykke "Lav bolde" igen.</p>`:"";
+  // Menu ved hver spiller: "Byt med" en bestemt spiller i en anden bold (ét tryk), eller "Flyt til" en bold med ledig plads (højst 4)
+  const cnt=n=>sel.filter(p=>d.flights[p.id]===n).length;
+  const moveOpts=(pid,n)=>`<option value="${n}" selected>Bold ${n}</option>`
+    +`<optgroup label="Byt med">${sel.filter(o=>d.flights[o.id]&&d.flights[o.id]!==n).sort((a,b)=>d.flights[a.id]-d.flights[b.id]).map(o=>`<option value="s:${o.id}">${esc(o.name)} (bold ${d.flights[o.id]})</option>`).join("")}</optgroup>`
+    +`<optgroup label="Flyt til">${Array.from({length:nfl},(_,i)=>i+1).filter(k=>k!==n&&cnt(k)<4).map(k=>`<option value="${k}">Bold ${k} (${cnt(k)} spillere)</option>`).join("")}<option value="${nfl+1}">Ny bold</option></optgroup>`;
+  const fls=d.flights?Array.from({length:nfl},(_,i)=>i+1).map(n=>{const g=sel.filter(p=>d.flights[p.id]===n);return `<div class="flight"><div class="row" style="margin-bottom:4px"><h3 style="margin:0">Bold ${n} <span class="small muted">(${g.length})</span>${g.length>4?` <span class="chip warn">${g.length} spillere</span>`:""}</h3><span class="spacer"></span><button class="sm" data-act="flmove" data-n="${n}" data-dir="-1" ${n===1?"disabled":""} aria-label="Ryk bold ${n} frem">▲</button><button class="sm" data-act="flmove" data-n="${n}" data-dir="1" ${n===nfl?"disabled":""} aria-label="Ryk bold ${n} tilbage">▼</button></div>${g.map(p=>{const mates=g.filter(o=>o.id!==p.id&&hist[pairKey(p.id,o.id)]).length;return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(p.name)}${mates?` <span class="small muted" title="Har spillet med ${mates} i bolden før i sæsonen">↺${mates}</span>`:""}</span><select id="df-${p.id}" data-pid="${p.id}" aria-label="Flyt eller byt ${esc(p.name)}" style="max-width:150px">${moveOpts(p.id,n)}</select></div>`}).join("")}</div>`}).join("")
+    +`<p class="note" style="grid-column:1/-1">${repeatPairs(d.flights,hist)?`${repeatPairs(d.flights,hist)} makkerpar har spillet sammen før i sæsonen (↺).`:"Ingen har spillet sammen før i sæsonen."} <br><strong>Ret boldene:</strong> tryk på menuen ved et navn og vælg en spiller at bytte med, eller en bold med ledig plads. Tryk ▲ eller ▼ for at rykke en hel bold frem eller tilbage. Bold 1 starter først. Eller tryk "Lav bolde igen".</p>`:"";
   const why=S.demo?"Appen er ikke forbundet til databasen lige nu, så bolde kan ikke laves. Luk appen og åbn den igen.":sel.length<2?"Sæt flueben ved mindst 2 spillere under punkt 2.":"";
   html+=`<div class="card" id="nyrunde" style="border:2px solid var(--flag)"><h2>Ny runde</h2>
     <p class="small muted" style="margin:4px 0 0">Fire trin: vælg dag, tjek hvem der spiller, lav bolde og start runden.</p>
@@ -1291,6 +1313,7 @@ function vRound(){
     <label class="f">Bane<select id="nr-course">${courseIds().map(k=>`<option value="${k}" ${k===d.course?"selected":""}>${esc(course(k).name)}</option>`).join("")}</select></label>
     <label class="f">Tee for gæster og spillere uden valg<select id="nr-tee">${Object.entries(course(d.course).tees||{}).map(([t,v])=>`<option value="${t}" ${t===(d.tee||course(d.course).defaultTee)?"selected":""}>${t} (CR ${String(v.cr).replace(".",",")} / slope ${v.slope})</option>`).join("")}</select></label>
     <label class="f">Første start<input type="time" id="nr-start" value="${esc(startFor(d.date)||"")}" style="width:110px"></label>
+    <label class="f">Dagens turneringsleder<select id="nr-leader">${leaderOpts(d.leader)}</select></label>
     <label class="f">Dagens match<select id="nr-match">${Object.entries(MATCH).map(([k,l])=>`<option value="${k}" ${k===d.match?"selected":""}>${l}</option>`).join("")}</select></label></div>
     <label class="row small" style="margin-bottom:10px"><input type="checkbox" id="nr-counts" ${d.counts?"checked":""}> Tæller i sæsonstillingen (altid som stableford)</label>
     ${isFinale({id:d.date})?`<p class="chip" style="margin:0 0 10px">Finale: ${seasonCfg().finaleMult} gange point</p>`:""}
@@ -1303,7 +1326,7 @@ function vRound(){
     <h3 style="margin-top:16px">3. Lav bolde</h3>
     <button class="primary" data-act="shuffle" style="width:100%;font-size:18px;min-height:52px" ${why?"disabled":""}>${d.flights?"Lav bolde igen":"Lav bolde"} (${sel.length} spillere)</button>
     ${why?`<p class="alert" style="margin:10px 0 0">${why}</p>`:""}
-    ${fls?`<div class="flights" style="margin-top:12px">${fls}</div>`:`<p class="note">Appen fordeler spillerne i 4- og 3-bolde, så folk spiller med så mange forskellige som muligt i løbet af sæsonen.</p>`}
+    ${fls?`<p class="alert" style="margin:12px 0 0;background:var(--soft);color:var(--ink);border-color:var(--line)">✏️ <strong>Du kan rette boldene her.</strong> Tryk på menuen ved et navn: under <strong>Byt med</strong> vælger du en spiller i en anden bold, så bytter de to plads. Under <strong>Flyt til</strong> kan spilleren flyttes til en bold med ledig plads. Ryk en hel bold frem eller tilbage med ▲ ▼.</p><div class="flights" style="margin-top:12px">${fls}</div>`:`<p class="note">Appen fordeler spillerne i 4- og 3-bolde, så folk spiller med så mange forskellige som muligt i løbet af sæsonen.</p>`}
     <h3 style="margin-top:16px">4. Start runden</h3>
     <div class="row" style="margin-top:6px">${live?`<span class="small muted">Afslut den aktive runde ovenfor, før du starter en ny.</span>`:!d.flights?`<span class="small muted">Lav bolde først.</span>`:""}<span class="spacer"></span><button class="primary" data-act="start" ${live||!d.flights||sel.length<2?"disabled":""}>Start runde</button></div>
     ${tripOf(d.date)?`<p class="chip" style="margin:0 0 10px">${esc(tripOf(d.date).name)}: runden tæller i turens stilling</p>`:""}
@@ -1457,6 +1480,9 @@ document.addEventListener("click",ev=>{
     const guest=$("#np-kind")?.value==="g",id=(guest?"g-":"")+newId();safe(async()=>{await put("players/"+id,guest?{name,hi,guest:true,active:false}:{name,hi,active:true});$("#np-name").value="";$("#np-hi").value=""},name+" er tilføjet. Spilleren står nu under Spillere.");
   }
   else if(a==="ctltoggle"){S.ctlOpen=!S.ctlOpen;render()}
+  else if(a==="flmove"){if(!isAdmin()||!S.draft?.flights)return;const f=S.draft.flights,n=Number(el.dataset.n),m=n+Number(el.dataset.dir);
+    Object.keys(f).forEach(k=>{if(f[k]===n)f[k]=m;else if(f[k]===m)f[k]=n});render();
+    setTimeout(()=>[...document.querySelectorAll(".flight h3")].find(h=>h.textContent.startsWith("Bold "+m+" "))?.scrollIntoView({block:"center"}),50)}
   else if(a==="gobolde"){S.draft=newDraft(el.dataset.day);S.forceView="runde";try{history.replaceState(null,"","#runde")}catch(e){}render();window.scrollTo(0,0)}
   else if(a==="shuffle"){
     const d=S.draft,ids=Object.keys(d.sel).filter(k=>d.sel[k]);
@@ -1471,7 +1497,7 @@ document.addEventListener("click",ev=>{
     const flights={};ids.forEach(p=>flights[p]=d.flights[p]);
     S.draft=null;
     safe(async()=>{for(const g of gs) await put("players/"+g.id,{name:g.name,hi:g.hi,guest:true,active:false});
-      await put("rounds/"+rid,{date:d.date,course:d.course,trip:tripOf(d.date)?.id||null,start:startFor(d.date),status:"live",tee:d.tee||course(d.course).defaultTee,tees,match:d.match,counts:d.counts,players:ids,flights,hcp,created:Date.now()})},"Runden er startet").then(()=>{location.hash="#live"});
+      await put("rounds/"+rid,{date:d.date,course:d.course,trip:tripOf(d.date)?.id||null,start:startFor(d.date),status:"live",tee:d.tee||course(d.course).defaultTee,tees,match:d.match,counts:d.counts,leader:d.leader||null,players:ids,flights,hcp,created:Date.now()})},"Runden er startet").then(()=>{location.hash="#live"});
   }
   else if(a==="askend"){S.confirmEnd=true;render()}
   else if(a==="noend"){S.confirmEnd=false;render()}
@@ -1545,12 +1571,14 @@ document.addEventListener("change",ev=>{
     const hi=parseFloat(el.value.replace(",","."));if(isNaN(hi)){toast("Handicap skal være et tal");return}
     safe(()=>put("players/"+el.dataset.pid,{hi},true),"Handicap opdateret");
   }
-  else if(el.id==="nr-date"){const t0=S.draft.tee,c0=S.draft.course;S.draft={...newDraft(el.value),course:dayCourse(el.value)||c0,match:S.draft.match};S.draft.tee=S.draft.course===c0?t0:null;render()}
+  else if(el.id==="nr-date"){const t0=S.draft.tee,c0=S.draft.course;S.draft={...newDraft(el.value),course:dayCourse(el.value)||c0,match:S.draft.match,leader:S.draft.leader};S.draft.tee=S.draft.course===c0?t0:null;render()}
   else if((el.id||"").startsWith("as-")){if(!isAdmin()||!el.value)return;const day=el.id.slice(3);safe(()=>put(`signups/${day}/entries/${el.value}`,{guest:false,at:Date.now()}),pname(el.value)+" er tilmeldt")}
   else if(el.id==="nr-course"){S.draft.course=el.value;S.draft.tee=null;render();
     // Banen gemmes på dagen, så Tilmeld viser den (ikke for turdage, de har egen bane pr. dag)
     const day=S.draft.date;if(isAdmin()&&!tripOf(day)&&courseFor(day)!==el.value){const sch=D().config?.schedule||{};safe(()=>put("config/schedule",{...sch,dates:{...(sch.dates||{}),[day]:el.value}}),"Bane gemt for "+fmtDate(day))}}
   else if(el.id==="nr-match"){S.draft.match=el.value}
+  else if(el.id==="nr-leader"){S.draft.leader=el.value}
+  else if(el.id==="rl-leader"){if(!isAdmin())return;const r=currentRound();if(!r)return;safe(()=>put("rounds/"+r.id,{leader:el.value||null},true),el.value?pname(el.value)+" er dagens turneringsleder":"Turneringsleder fjernet")}
   else if(el.id==="nr-tee"){S.draft.tee=el.value}
   else if(el.classList?.contains("mate-tee")){const r=currentRound(),me=myId(),pid=el.dataset.pid;if(!r||!me)return;
     if(!isAdmin()&&!(markersOf(r,r.flights?.[me]).includes(me)&&r.flights?.[pid]===r.flights?.[me])){toast("Kun markørerne i bolden kan rette tee for andre.","err");render();return}
@@ -1575,7 +1603,10 @@ document.addEventListener("change",ev=>{
     if(el.value)dates[day]=el.value;else delete dates[day];
     safe(()=>put("config/schedule",{...(D().config?.schedule||{}),dates}),"Bane gemt");
   }
-  else if((el.id||"").startsWith("df-")){if(!isAdmin())return;S.draft.flights[el.dataset.pid]=Number(el.value);render()}
+  else if((el.id||"").startsWith("df-")){if(!isAdmin())return;const f=S.draft.flights,pid=el.dataset.pid,v=el.value;
+    if(v.startsWith("s:")){const o=v.slice(2);[f[pid],f[o]]=[f[o],f[pid]];toast("De to spillere har byttet bold","ok")}
+    else f[pid]=Number(v);
+    compactFlights(f);render()}
   else if(el.id&&el.id.startsWith("sel-")){S.draft.sel[el.dataset.pid]=el.checked;S.draft.flights=null;render()}
   else if(el.dataset.act==="moveflight"){
     if(!isAdmin()){toast(ADMIN_ONLY);return}
@@ -1585,9 +1616,11 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("submit",ev=>{ev.preventDefault();if(S.authTab==="reg")doRegister();else doLogin()});
 document.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.dataset?.act==="par"){ev.preventDefault();ev.target.click()}});
-window.addEventListener("hashchange",()=>{S.forceView=null;render()});
+// Skift af fane: start forfra på den nye fane (standardsæson, alt foldet sammen, øverst på siden). Igangværende "Ny runde" bevares.
+function resetView(){Object.assign(S,{period:null,open:null,planOpen:null,tripOpen:null,ctlOpen:false,confirmEnd:false,confirmDel:null,confirmTripDel:null})}
+window.addEventListener("hashchange",()=>{S.forceView=null;resetView();render();window.scrollTo(0,0)});
 // Faneblade virker også, hvis appen ikke må ændre adresselinjen (fx i Claude-appen på iPhone)
-document.addEventListener("click",ev=>{const a=ev.target.closest('#tabs a,a[href^="#"]');if(!a||a.closest("[data-act]"))return;const v=a.getAttribute("href").slice(1);if(!v)return;ev.preventDefault();S.forceView=v;try{history.replaceState(null,"","#"+v)}catch(e){}render();window.scrollTo(0,0)},true);
+document.addEventListener("click",ev=>{const a=ev.target.closest('#tabs a,a[href^="#"]');if(!a||a.closest("[data-act]"))return;const v=a.getAttribute("href").slice(1);if(!v)return;ev.preventDefault();if(v!==S.view)resetView();S.forceView=v;try{history.replaceState(null,"","#"+v)}catch(e){}render();window.scrollTo(0,0)},true);
 
 
 // Tjek mens der tastes: par 3-6, index 1-18 og hvert tal kun én gang. Forkerte felter bliver røde.
