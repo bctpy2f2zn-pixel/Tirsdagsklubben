@@ -180,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 71</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 72</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -1294,8 +1294,13 @@ function vRound(){
   const hasSign=signupInfo(d.date).members.length>0;
   const sel=ps.filter(p=>d.sel[p.id]);
   const nfl=d.flights?Math.max(0,...Object.values(d.flights)):0,hist=d.flights?pairHistory(d.date):{};
-  const fls=d.flights?Array.from({length:nfl},(_,i)=>i+1).map(n=>{const g=sel.filter(p=>d.flights[p.id]===n);return `<div class="flight"><div class="row" style="margin-bottom:4px"><h3 style="margin:0">Bold ${n} <span class="small muted">(${g.length})</span>${g.length>4?` <span class="chip warn">${g.length} spillere</span>`:""}</h3><span class="spacer"></span><button class="sm" data-act="flmove" data-n="${n}" data-dir="-1" ${n===1?"disabled":""} aria-label="Ryk bold ${n} frem">▲</button><button class="sm" data-act="flmove" data-n="${n}" data-dir="1" ${n===nfl?"disabled":""} aria-label="Ryk bold ${n} tilbage">▼</button></div>${g.map(p=>{const mates=g.filter(o=>o.id!==p.id&&hist[pairKey(p.id,o.id)]).length;return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(p.name)}${mates?` <span class="small muted" title="Har spillet med ${mates} i bolden før i sæsonen">↺${mates}</span>`:""}</span><select id="df-${p.id}" data-pid="${p.id}" aria-label="Flyt ${esc(p.name)}">${Array.from({length:nfl+1},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>Bold ${i+1}</option>`).join("")}</select></div>`}).join("")}</div>`}).join("")
-    +`<p class="note" style="grid-column:1/-1">${repeatPairs(d.flights,hist)?`${repeatPairs(d.flights,hist)} makkerpar har spillet sammen før i sæsonen (↺).`:"Ingen har spillet sammen før i sæsonen."} <br><strong>Ret boldene:</strong> vælg en anden bold i menuen ved et navn for at flytte spilleren. Tryk ▲ eller ▼ for at rykke en hel bold frem eller tilbage. Bold 1 starter først. Eller tryk "Lav bolde igen".</p>`:"";
+  // Menu ved hver spiller: "Byt med" en bestemt spiller i en anden bold (ét tryk), eller "Flyt til" en bold med ledig plads (højst 4)
+  const cnt=n=>sel.filter(p=>d.flights[p.id]===n).length;
+  const moveOpts=(pid,n)=>`<option value="${n}" selected>Bold ${n}</option>`
+    +`<optgroup label="Byt med">${sel.filter(o=>d.flights[o.id]&&d.flights[o.id]!==n).sort((a,b)=>d.flights[a.id]-d.flights[b.id]).map(o=>`<option value="s:${o.id}">${esc(o.name)} (bold ${d.flights[o.id]})</option>`).join("")}</optgroup>`
+    +`<optgroup label="Flyt til">${Array.from({length:nfl},(_,i)=>i+1).filter(k=>k!==n&&cnt(k)<4).map(k=>`<option value="${k}">Bold ${k} (${cnt(k)} spillere)</option>`).join("")}<option value="${nfl+1}">Ny bold</option></optgroup>`;
+  const fls=d.flights?Array.from({length:nfl},(_,i)=>i+1).map(n=>{const g=sel.filter(p=>d.flights[p.id]===n);return `<div class="flight"><div class="row" style="margin-bottom:4px"><h3 style="margin:0">Bold ${n} <span class="small muted">(${g.length})</span>${g.length>4?` <span class="chip warn">${g.length} spillere</span>`:""}</h3><span class="spacer"></span><button class="sm" data-act="flmove" data-n="${n}" data-dir="-1" ${n===1?"disabled":""} aria-label="Ryk bold ${n} frem">▲</button><button class="sm" data-act="flmove" data-n="${n}" data-dir="1" ${n===nfl?"disabled":""} aria-label="Ryk bold ${n} tilbage">▼</button></div>${g.map(p=>{const mates=g.filter(o=>o.id!==p.id&&hist[pairKey(p.id,o.id)]).length;return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(p.name)}${mates?` <span class="small muted" title="Har spillet med ${mates} i bolden før i sæsonen">↺${mates}</span>`:""}</span><select id="df-${p.id}" data-pid="${p.id}" aria-label="Flyt eller byt ${esc(p.name)}" style="max-width:150px">${moveOpts(p.id,n)}</select></div>`}).join("")}</div>`}).join("")
+    +`<p class="note" style="grid-column:1/-1">${repeatPairs(d.flights,hist)?`${repeatPairs(d.flights,hist)} makkerpar har spillet sammen før i sæsonen (↺).`:"Ingen har spillet sammen før i sæsonen."} <br><strong>Ret boldene:</strong> tryk på menuen ved et navn og vælg en spiller at bytte med, eller en bold med ledig plads. Tryk ▲ eller ▼ for at rykke en hel bold frem eller tilbage. Bold 1 starter først. Eller tryk "Lav bolde igen".</p>`:"";
   const why=S.demo?"Appen er ikke forbundet til databasen lige nu, så bolde kan ikke laves. Luk appen og åbn den igen.":sel.length<2?"Sæt flueben ved mindst 2 spillere under punkt 2.":"";
   html+=`<div class="card" id="nyrunde" style="border:2px solid var(--flag)"><h2>Ny runde</h2>
     <p class="small muted" style="margin:4px 0 0">Fire trin: vælg dag, tjek hvem der spiller, lav bolde og start runden.</p>
@@ -1316,7 +1321,7 @@ function vRound(){
     <h3 style="margin-top:16px">3. Lav bolde</h3>
     <button class="primary" data-act="shuffle" style="width:100%;font-size:18px;min-height:52px" ${why?"disabled":""}>${d.flights?"Lav bolde igen":"Lav bolde"} (${sel.length} spillere)</button>
     ${why?`<p class="alert" style="margin:10px 0 0">${why}</p>`:""}
-    ${fls?`<p class="alert" style="margin:12px 0 0;background:var(--soft);color:var(--ink);border-color:var(--line)">✏️ <strong>Du kan rette boldene her.</strong> Flyt en spiller med menuen ved navnet. Ryk en hel bold frem eller tilbage med ▲ ▼.</p><div class="flights" style="margin-top:12px">${fls}</div>`:`<p class="note">Appen fordeler spillerne i 4- og 3-bolde, så folk spiller med så mange forskellige som muligt i løbet af sæsonen.</p>`}
+    ${fls?`<p class="alert" style="margin:12px 0 0;background:var(--soft);color:var(--ink);border-color:var(--line)">✏️ <strong>Du kan rette boldene her.</strong> Tryk på menuen ved et navn: under <strong>Byt med</strong> vælger du en spiller i en anden bold, så bytter de to plads. Under <strong>Flyt til</strong> kan spilleren flyttes til en bold med ledig plads. Ryk en hel bold frem eller tilbage med ▲ ▼.</p><div class="flights" style="margin-top:12px">${fls}</div>`:`<p class="note">Appen fordeler spillerne i 4- og 3-bolde, så folk spiller med så mange forskellige som muligt i løbet af sæsonen.</p>`}
     <h3 style="margin-top:16px">4. Start runden</h3>
     <div class="row" style="margin-top:6px">${live?`<span class="small muted">Afslut den aktive runde ovenfor, før du starter en ny.</span>`:!d.flights?`<span class="small muted">Lav bolde først.</span>`:""}<span class="spacer"></span><button class="primary" data-act="start" ${live||!d.flights||sel.length<2?"disabled":""}>Start runde</button></div>
     ${tripOf(d.date)?`<p class="chip" style="margin:0 0 10px">${esc(tripOf(d.date).name)}: runden tæller i turens stilling</p>`:""}
@@ -1591,7 +1596,10 @@ document.addEventListener("change",ev=>{
     if(el.value)dates[day]=el.value;else delete dates[day];
     safe(()=>put("config/schedule",{...(D().config?.schedule||{}),dates}),"Bane gemt");
   }
-  else if((el.id||"").startsWith("df-")){if(!isAdmin())return;S.draft.flights[el.dataset.pid]=Number(el.value);compactFlights(S.draft.flights);render()}
+  else if((el.id||"").startsWith("df-")){if(!isAdmin())return;const f=S.draft.flights,pid=el.dataset.pid,v=el.value;
+    if(v.startsWith("s:")){const o=v.slice(2);[f[pid],f[o]]=[f[o],f[pid]];toast("De to spillere har byttet bold","ok")}
+    else f[pid]=Number(v);
+    compactFlights(f);render()}
   else if(el.id&&el.id.startsWith("sel-")){S.draft.sel[el.dataset.pid]=el.checked;S.draft.flights=null;render()}
   else if(el.dataset.act==="moveflight"){
     if(!isAdmin()){toast(ADMIN_ONLY);return}
