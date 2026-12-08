@@ -180,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 70</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 71</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -651,6 +651,8 @@ function makeFlights(ids,hist){
   }
   const fl={};best.forEach((gr,i)=>gr.forEach(p=>fl[p]=i+1));return fl;
 }
+// Fjern tomme bolde, så numrene er 1, 2, 3 ... uden huller (rækkefølgen bevares)
+function compactFlights(f){const used=[...new Set(Object.values(f))].sort((a,b)=>a-b),map={};used.forEach((n,i)=>map[n]=i+1);Object.keys(f).forEach(k=>f[k]=map[f[k]])}
 function repeatPairs(fl,hist){let n=0;const by={};Object.entries(fl).forEach(([p,f])=>(by[f]=by[f]||[]).push(p));Object.values(by).forEach(g=>{for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)if(hist[pairKey(g[i],g[j])])n++});return n}
 function draftSel(day){
   const info=signupInfo(day),sel={};
@@ -1292,8 +1294,8 @@ function vRound(){
   const hasSign=signupInfo(d.date).members.length>0;
   const sel=ps.filter(p=>d.sel[p.id]);
   const nfl=d.flights?Math.max(0,...Object.values(d.flights)):0,hist=d.flights?pairHistory(d.date):{};
-  const fls=d.flights?Array.from({length:nfl},(_,i)=>i+1).map(n=>{const g=sel.filter(p=>d.flights[p.id]===n);return `<div class="flight"><h3>Bold ${n} <span class="small muted">(${g.length})</span></h3>${g.map(p=>{const mates=g.filter(o=>o.id!==p.id&&hist[pairKey(p.id,o.id)]).length;return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(p.name)}${mates?` <span class="small muted" title="Har spillet med ${mates} i bolden før i sæsonen">↺${mates}</span>`:""}</span><select id="df-${p.id}" data-pid="${p.id}" aria-label="Flyt ${esc(p.name)}">${Array.from({length:nfl+1},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>Bold ${i+1}</option>`).join("")}</select></div>`}).join("")}</div>`}).join("")
-    +`<p class="note" style="grid-column:1/-1">${repeatPairs(d.flights,hist)?`${repeatPairs(d.flights,hist)} makkerpar har spillet sammen før i sæsonen (↺).`:"Ingen har spillet sammen før i sæsonen."} Du kan flytte spillere mellem boldene eller trykke "Lav bolde" igen.</p>`:"";
+  const fls=d.flights?Array.from({length:nfl},(_,i)=>i+1).map(n=>{const g=sel.filter(p=>d.flights[p.id]===n);return `<div class="flight"><div class="row" style="margin-bottom:4px"><h3 style="margin:0">Bold ${n} <span class="small muted">(${g.length})</span>${g.length>4?` <span class="chip warn">${g.length} spillere</span>`:""}</h3><span class="spacer"></span><button class="sm" data-act="flmove" data-n="${n}" data-dir="-1" ${n===1?"disabled":""} aria-label="Ryk bold ${n} frem">▲</button><button class="sm" data-act="flmove" data-n="${n}" data-dir="1" ${n===nfl?"disabled":""} aria-label="Ryk bold ${n} tilbage">▼</button></div>${g.map(p=>{const mates=g.filter(o=>o.id!==p.id&&hist[pairKey(p.id,o.id)]).length;return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(p.name)}${mates?` <span class="small muted" title="Har spillet med ${mates} i bolden før i sæsonen">↺${mates}</span>`:""}</span><select id="df-${p.id}" data-pid="${p.id}" aria-label="Flyt ${esc(p.name)}">${Array.from({length:nfl+1},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>Bold ${i+1}</option>`).join("")}</select></div>`}).join("")}</div>`}).join("")
+    +`<p class="note" style="grid-column:1/-1">${repeatPairs(d.flights,hist)?`${repeatPairs(d.flights,hist)} makkerpar har spillet sammen før i sæsonen (↺).`:"Ingen har spillet sammen før i sæsonen."} <br><strong>Ret boldene:</strong> vælg en anden bold i menuen ved et navn for at flytte spilleren. Tryk ▲ eller ▼ for at rykke en hel bold frem eller tilbage. Bold 1 starter først. Eller tryk "Lav bolde igen".</p>`:"";
   const why=S.demo?"Appen er ikke forbundet til databasen lige nu, så bolde kan ikke laves. Luk appen og åbn den igen.":sel.length<2?"Sæt flueben ved mindst 2 spillere under punkt 2.":"";
   html+=`<div class="card" id="nyrunde" style="border:2px solid var(--flag)"><h2>Ny runde</h2>
     <p class="small muted" style="margin:4px 0 0">Fire trin: vælg dag, tjek hvem der spiller, lav bolde og start runden.</p>
@@ -1314,7 +1316,7 @@ function vRound(){
     <h3 style="margin-top:16px">3. Lav bolde</h3>
     <button class="primary" data-act="shuffle" style="width:100%;font-size:18px;min-height:52px" ${why?"disabled":""}>${d.flights?"Lav bolde igen":"Lav bolde"} (${sel.length} spillere)</button>
     ${why?`<p class="alert" style="margin:10px 0 0">${why}</p>`:""}
-    ${fls?`<div class="flights" style="margin-top:12px">${fls}</div>`:`<p class="note">Appen fordeler spillerne i 4- og 3-bolde, så folk spiller med så mange forskellige som muligt i løbet af sæsonen.</p>`}
+    ${fls?`<p class="alert" style="margin:12px 0 0;background:var(--soft);color:var(--ink);border-color:var(--line)">✏️ <strong>Du kan rette boldene her.</strong> Flyt en spiller med menuen ved navnet. Ryk en hel bold frem eller tilbage med ▲ ▼.</p><div class="flights" style="margin-top:12px">${fls}</div>`:`<p class="note">Appen fordeler spillerne i 4- og 3-bolde, så folk spiller med så mange forskellige som muligt i løbet af sæsonen.</p>`}
     <h3 style="margin-top:16px">4. Start runden</h3>
     <div class="row" style="margin-top:6px">${live?`<span class="small muted">Afslut den aktive runde ovenfor, før du starter en ny.</span>`:!d.flights?`<span class="small muted">Lav bolde først.</span>`:""}<span class="spacer"></span><button class="primary" data-act="start" ${live||!d.flights||sel.length<2?"disabled":""}>Start runde</button></div>
     ${tripOf(d.date)?`<p class="chip" style="margin:0 0 10px">${esc(tripOf(d.date).name)}: runden tæller i turens stilling</p>`:""}
@@ -1468,6 +1470,9 @@ document.addEventListener("click",ev=>{
     const guest=$("#np-kind")?.value==="g",id=(guest?"g-":"")+newId();safe(async()=>{await put("players/"+id,guest?{name,hi,guest:true,active:false}:{name,hi,active:true});$("#np-name").value="";$("#np-hi").value=""},name+" er tilføjet. Spilleren står nu under Spillere.");
   }
   else if(a==="ctltoggle"){S.ctlOpen=!S.ctlOpen;render()}
+  else if(a==="flmove"){if(!isAdmin()||!S.draft?.flights)return;const f=S.draft.flights,n=Number(el.dataset.n),m=n+Number(el.dataset.dir);
+    Object.keys(f).forEach(k=>{if(f[k]===n)f[k]=m;else if(f[k]===m)f[k]=n});render();
+    setTimeout(()=>[...document.querySelectorAll(".flight h3")].find(h=>h.textContent.startsWith("Bold "+m+" "))?.scrollIntoView({block:"center"}),50)}
   else if(a==="gobolde"){S.draft=newDraft(el.dataset.day);S.forceView="runde";try{history.replaceState(null,"","#runde")}catch(e){}render();window.scrollTo(0,0)}
   else if(a==="shuffle"){
     const d=S.draft,ids=Object.keys(d.sel).filter(k=>d.sel[k]);
@@ -1586,7 +1591,7 @@ document.addEventListener("change",ev=>{
     if(el.value)dates[day]=el.value;else delete dates[day];
     safe(()=>put("config/schedule",{...(D().config?.schedule||{}),dates}),"Bane gemt");
   }
-  else if((el.id||"").startsWith("df-")){if(!isAdmin())return;S.draft.flights[el.dataset.pid]=Number(el.value);render()}
+  else if((el.id||"").startsWith("df-")){if(!isAdmin())return;S.draft.flights[el.dataset.pid]=Number(el.value);compactFlights(S.draft.flights);render()}
   else if(el.id&&el.id.startsWith("sel-")){S.draft.sel[el.dataset.pid]=el.checked;S.draft.flights=null;render()}
   else if(el.dataset.act==="moveflight"){
     if(!isAdmin()){toast(ADMIN_ONLY);return}
