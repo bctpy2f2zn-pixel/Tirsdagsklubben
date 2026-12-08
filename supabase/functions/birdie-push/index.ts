@@ -3,6 +3,7 @@
 // Funktionen stoler ikke på det, den får tilsendt: den læser selv runden og sender kun nye birdies.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+const HIDE_FROM = 15; // hul 16, 17 og 18 (0-baseret 15-17) vises ikke under en live runde
 
 // Samme par som i appen (index.html, COURSES_DEFAULT). Et dokument courses/<id> med par overstyrer.
 const PAR: Record<string, number[]> = {
@@ -55,7 +56,8 @@ Deno.serve(async (req) => {
     const mk = cand.filter((e) => !out.has(e.by))
       .sort((a, b) => (a.markerAt || 0) - (b.markerAt || 0)).slice(0, 2).map((e) => e.by);
     const mine = entries.filter((e) => e.flight === fl && e.scores && e.scores[pid] && (!mk.length || mk.includes(e.by)));
-    for (let h = 0; h < 18; h++) {
+    // Hul 16-18 holdes hemmelige, indtil runden er afsluttet (spændingen bevares), så der sendes ingen beskeder for dem
+    for (let h = 0; h < HIDE_FROM; h++) {
       const vals = mine.map((e) => Number(e.scores[pid][h])).filter((v) => v > 0);
       if (!vals.length || !vals.every((v) => v === vals[0])) continue;
       const d = vals[0] - par[h];

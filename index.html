@@ -180,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 75</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 77</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -314,6 +314,13 @@ function calc(c,hi,hv,phOver){
   const cb=[9,12,15,17].map(f=>sum(hs.slice(f)));
   return {hi,ph,hv,thru,gross,par,toPar:gross-par,netToPar:net-par,stb,cb,conflicts,unconf};
 }
+// Spænding: under en live runde vises hul 16-18 ikke i stillingen (Live), kun for markørerne i egen bold under Dagens runde.
+// Når turneringsledelsen afslutter runden, afsløres det hele.
+const HIDE_FROM=15;
+const hideLast=r=>r&&r.status==="live";
+function maskedTotals(r,pid){const t=playerTotals(r,pid);if(!hideLast(r))return t;
+  const hv=t.hv.map((x,h)=>h>=HIDE_FROM?{st:"none"}:x);
+  return {...t,...calc(courseR(r.course,teeOf(r,pid)),t.hi,hv,r.ph?.[pid]??null),realThru:t.thru}}
 function playerTotals(r,pid){
   const hi=(r.hcp&&r.hcp[pid]!=null)?r.hcp[pid]:(D().players[pid]?.hi??0);
   // r.ph[pid]: spillehandicap rettet af administrator/turneringsleder for denne runde
@@ -342,7 +349,7 @@ const birdieSeen=new Set();let birdieRid=null;
 function checkBirdies(rid){
   const r=LIVE.rounds[rid];if(S.demo||!r||r.status!=="live")return;
   const first=birdieRid!==rid;birdieRid=rid;
-  const fresh=birdieList(r).filter(b=>{const k=b.pid+"/"+b.h;if(birdieSeen.has(k))return false;birdieSeen.add(k);return !first});
+  const fresh=birdieList(r).filter(b=>b.h<HIDE_FROM).filter(b=>{const k=b.pid+"/"+b.h;if(birdieSeen.has(k))return false;birdieSeen.add(k);return !first});
   // Man får ikke besked om sin egen birdie
   const show=fresh.filter(b=>b.pid!==myId());
   if(show.length&&S.push!=="on")birdieToast(show.map(b=>`${b.v===1?"🎯":b.d<=-2?"🦅":"🐦"} ${pname(b.pid)} har lavet ${birdieWord(b.v,b.d)} på hul ${b.h+1}`));
@@ -497,7 +504,7 @@ const canAdmin=()=>{const p=D().players[S.demo?S.meDemo:S.me];return !!(p?.admin
 const canOwner=()=>!!D().players[S.demo?S.meDemo:S.me]?.admin;
 const isOwner=()=>canOwner()&&!S.asPlayer;
 const isAdmin=()=>canAdmin()&&!S.asPlayer;
-const ADMIN_ONLY="Det kan kun administratoren og turneringslederne.";
+const ADMIN_ONLY="Det kan kun turneringsledelsen.";
 const OWNER_ONLY="Det kan kun administratoren (ikke turneringsledere).";
 // Tee for dagen: spillere og markører gemmer via databasefunktionen set_round_tee, som tjekker at man er markør i bolden
 function setTee(r,pid,tee,msg){return safe(()=>isAdmin()||S.demo?put("rounds/"+r.id,{tees:{...(r.tees||{}),[pid]:tee}},true):S.db.rpcDoc("set_round_tee",{p_rid:r.id,p_pid:pid,p_tee:tee},"rounds/"+r.id),msg)}
@@ -510,9 +517,9 @@ function whoCard(text){
 function whoBar(){
   const me=myId();
   return `<div class="whobar row small">${me?`<span>Du er <strong>${esc(pname(me))}</strong></span>`:`<span class="muted">Du har ikke valgt dit navn</span>`}
-    <span class="chip">${isOwner()?"Administrator":isAdmin()?"Turneringsleder":"Spiller"}</span><span class="spacer"></span>
+    <span class="chip">${isOwner()&&S.view==="plan"?"Administrator":isAdmin()?"Turneringsleder":"Spiller"}</span><span class="spacer"></span>
     ${me?`<button class="ghost sm" data-act="logout">Log ud</button>`:""}
-    ${canAdmin()?`<button class="ghost sm" data-act="role">${S.asPlayer?(canOwner()?"Tilbage til administrator":"Tilbage til turneringsleder"):"Se som spiller"}</button>`:""}</div>`;
+    ${canAdmin()?`<button class="ghost sm" data-act="role">${S.asPlayer?(canOwner()&&S.view==="plan"?"Tilbage til administrator":"Tilbage til turneringsleder"):"Se som spiller"}</button>`:""}</div>`;
 }
 
 /* ---------- Login ---------- */
@@ -568,7 +575,7 @@ function vClaim(){
   return `<div class="card authcard"><img src="logo.png?v=4" alt="Tirsdagsklubben" width="110" height="110" style="display:block;margin:4px auto 12px"><h2>Hvem er du?</h2><p class="muted">Vælg dit navn. Det kan kun gøres én gang, så vælg det rigtige.</p>
     <label class="f">Dit navn<select id="cl-pid"><option value="">Vælg dit navn</option>${free.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></label>
     <button class="primary" data-act="claim">Det er mig</button>
-    ${free.length?"":`<p class="note">Alle navne er taget. Kontakt administratoren eller en turneringsleder.</p>`}
+    ${free.length?"":`<p class="note">Alle navne er taget. Kontakt turneringsledelsen.</p>`}
     <p class="note"><button class="ghost sm" data-act="logout">Log ud</button></p></div>`;
 }
 const dguEmail=dgu=>"dgu-"+dgu+"@tirsdagsklubben.dk";
@@ -583,7 +590,7 @@ async function doRegister(){
   if(!validBirth(pw)){toast("Fødselsdatoen skal være 6 cifre som DDMMÅÅ, fx 240763","err");return}
   const {data,error}=await SB.auth.signUp({email:dguEmail(dgu),password:pw});
   if(error){toast(authErr(error),"err");return}
-  if(!data.session){toast("Login er oprettet, men skal bekræftes. Kontakt administratoren eller en turneringsleder.","err");return}
+  if(!data.session){toast("Login er oprettet, men skal bekræftes. Kontakt turneringsledelsen.","err");return}
   S.pendingDgu=dgu;toast("Dit login er oprettet. Vælg nu dit navn.","ok");
 }
 async function doClaim(){
@@ -822,13 +829,13 @@ function vLive0(){
   if(!r) return emptyCard("Ingen runder endnu","Når dagens runde er startet, vises stillingen her og opdaterer sig selv, mens der tastes ude på banen.",`<a class="btn" href="#runde">Start en runde</a>${demoBtn()}`)+pushCard();
   if(S.boardRid!==r.id){S.boardRid=r.id;S.board=r.match||"stb"}
   const key={stb:["stb",-1],gross:["toPar",1],net:["netToPar",1]}[S.board];
-  const list=ranked((r.players||[]).map(p=>playerTotals(r,p)),key[0],key[1]);
-  const cf=conflictList(r);
+  const list=ranked((r.players||[]).map(p=>maskedTotals(r,p)),key[0],key[1]);
+  const cf=conflictList(r).filter(x=>!hideLast(r)||x.h<HIDE_FROM);
   const alert=cf.length?`<div class="alert"><strong>${cf.length===1?"1 afvigelse":cf.length+" afvigelser"} skal rettes</strong><ul>${cf.map(x=>`<li>${esc(pname(x.pid))}, hul ${x.h+1}: ${x.vals.map(v=>esc(pname(v.by))+" tastede "+v.v).join(", ")}</li>`).join("")}</ul></div>`:"";
   const rows=list.map(t=>{
     const val=S.board==="stb"?t.stb:fmtPar(S.board==="gross"?t.toPar:t.netToPar);
     const under=S.board!=="stb"&&(S.board==="gross"?t.toPar:t.netToPar)<0;
-    const thru=t.thru===18&&!t.conflicts?"F":(t.thru||"–");
+    const thru=t.realThru>HIDE_FROM?"15+":t.thru===18&&!t.conflicts?"F":(t.thru||"–");
     const open=S.open===t.pid;
     return `<tr class="p ${t.conflicts?"conf":""}" data-act="open" data-pid="${t.pid}" aria-expanded="${open}">
       <td class="pos">${t.pos?(t.tie?"T":"")+t.pos:"–"}</td>
@@ -841,6 +848,7 @@ function vLive0(){
   return `${alert}<div class="card">
     <div class="row" style="margin-bottom:10px"><div><h2>${r.status==="live"?"Leaderboard":"Resultat"}</h2><div class="small muted">Dagens match: ${MATCH[r.match||"stb"]}${isFinale(r)?" · finale":""}${r.trip&&tripById(r.trip)?" · "+esc(tripById(r.trip).name):r.counts===false?" · tæller ikke i sæsonen":""}</div></div><span class="spacer"></span><div class="seg" role="group" aria-label="Spilleform">${seg}</div></div>
     <div class="tbl-wrap"><table class="lb"><colgroup><col style="width:44px"><col><col style="width:48px"><col style="width:64px"></colgroup><thead><tr><th>Pos</th><th>Spiller</th><th class="num">Hul</th><th class="num">${S.board==="stb"?"Point":"Score"}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${hideLast(r)?`<p class="alert" style="margin:10px 0 0;background:var(--soft);color:var(--ink);border-color:var(--line)">🤫 <strong>Hul 16, 17 og 18 er hemmelige.</strong> Stillingen viser kun til og med hul 15. "15+" betyder, at spilleren er længere. Resultatet afsløres, når turneringsledelsen trykker <strong>Afslut runde</strong>.</p>`:""}
     <p class="note">Tryk på en spiller for at se scorekortet. Huller med afvigelse tæller ikke med, før de er rettet. Lysere tal er kun tastet af én markør.</p>
   </div>${birdieCard(r)}${pushCard()}${shareCard()}`;
 }
@@ -893,13 +901,13 @@ function pushCard(){
   return body?`<div class="card"><h2>Birdie-beskeder</h2>${body}</div>`:"";
 }
 function birdieCard(r){
-  const bs=birdieList(r).sort((a,b)=>a.d-b.d||pname(a.pid).localeCompare(pname(b.pid),"da")||a.h-b.h);
+  const bs=birdieList(r).filter(b=>!hideLast(r)||b.h<HIDE_FROM).sort((a,b)=>a.d-b.d||pname(a.pid).localeCompare(pname(b.pid),"da")||a.h-b.h);
   if(!bs.length)return "";
   return `<div class="card"><h2>Dagens birdies</h2><ul style="margin:6px 0 0;padding-left:20px">${bs.map(b=>`<li>${esc(pname(b.pid))}: ${birdieWord(b.v,b.d)} på hul ${b.h+1} (${b.v} på par ${b.v-b.d})</li>`).join("")}</ul></div>`;
 }
 function vEnter0(){
   const r=currentRound();
-  if(!r||r.status!=="live") return emptyCard("Ingen aktiv runde","Scorer kan tastes her, når administratoren eller en turneringsleder har startet dagens runde.",`${demoBtn()}`);
+  if(!r||r.status!=="live") return emptyCard("Ingen aktiv runde","Scorer kan tastes her, når turneringsledelsen har startet dagens runde.",`${demoBtn()}`);
   const me=myId();
   const picker=isAdmin()?`<label class="f">Tast som (turneringsleder)<select id="act-sel"><option value="">Vælg spiller</option>${(r.players||[]).slice().sort((a,b)=>pname(a).localeCompare(pname(b),"da")).map(p=>`<option value="${p}" ${p===me?"selected":""}>${esc(pname(p))}</option>`).join("")}</select></label>`:"";
   if(!me) return whoCard("Vælg dit navn. Du taster for hele din bold, og en makker i bolden taster også. Hvis I taster forskelligt, bliver hullet markeret med rødt.");
@@ -989,7 +997,7 @@ function guideCard(){
   return `<div class="card"><h2>Sådan virker appen</h2>
   ${sec("Fanerne",[
     "<strong>Live:</strong> stillingen i dagens runde, mens der spilles.",
-    "<strong>Dagens runde:</strong> her taster markørerne scorer. Før runden laver administratoren eller en turneringsleder bolde og starter runden samme sted.",
+    "<strong>Dagens runde:</strong> her taster markørerne scorer. Før runden laver turneringsledelsen bolde og starter runden samme sted.",
     "<strong>Tilmeld:</strong> til- og afmelding til tirsdage, ture og events.",
     "<strong>Spillere:</strong> medlemmer og gæster. Her retter du dit eget handicap, din tee og din adgangskode.",
     "<strong>Plan:</strong> sæsonprogrammet med bane og første start hver tirsdag, og kommende ture og events med baneprogram.",
@@ -1016,7 +1024,8 @@ function guideCard(){
   ${sec("Live",[
     "Leaderboardet opdaterer sig selv, mens der tastes. Skift mellem stableford, slag brutto og slag netto.",
     "Tryk på en spiller for at se scorekortet. Lyse tal er indtil videre kun tastet af én markør.",
-    "\"Dagens birdies\" viser alle birdies og bedre i runden."])}
+    "\"Dagens birdies\" viser alle birdies og bedre i runden.",
+    "🤫 Under runden er hul 16, 17 og 18 hemmelige: stillingen viser kun til og med hul 15, og der kommer ingen birdie-beskeder for de sidste tre huller. Resultatet afsløres, når turneringsledelsen trykker <strong>Afslut runde</strong>."])}
   ${sec("Birdie-beskeder",[
     "Når nogen laver birdie eller bedre, får de andre en besked som \"🐦 Kim har lavet birdie på hul 7\". Man får ikke besked om sin egen.",
     "Har du appen åben, kommer beskeden som et gult banner øverst.",
@@ -1028,9 +1037,9 @@ function guideCard(){
     "Hver sæson slutter med to finaler med dobbelt point."])}
   ${sec("Spillere",[
     "Du kan selv rette dit navn og dit handicap. Et nyt handicap bruges fra næste runde. Under <strong>Mit teested</strong> vælger du den tee, du normalt spiller fra.",
-    "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af administratoren og turneringslederne."])}
-  ${sec("Turneringsleder",[
-    "Administratoren kan give en spiller rollen <strong>Turneringsleder</strong> under <strong>Spillere</strong>. Turneringslederen klarer den daglige drift sammen med administratoren.",
+    "Du kan kun rette dine egne oplysninger og taste scorer for din egen bold. Alt andet klares af turneringsledelsen."])}
+  ${sec("Turneringsledelsen",[
+    "Turneringsledelsen er administratoren og de spillere, der har rollen <strong>Turneringsleder</strong>. De klarer den daglige drift.",
     "<strong>Før runden, under Dagens runde → Ny runde</strong> i fire trin: 1. vælg dag, bane, første start, dagens turneringsleder og dagens match. 2. tjek hvem der spiller (fluebenene kommer fra tilmeldingen og kan rettes). 3. tryk <strong>Lav bolde</strong> (appen blander, så folk spiller med flest forskellige) og flyt evt. spillere. 4. tryk <strong>Start runde</strong>.",
     "<strong>Under runden</strong> ligger <strong>Styring af runden</strong> sammenfoldet under indtastningen. Tryk <strong>Vis</strong> for bolde, markører, spillehandicap og <strong>Afslut runde</strong>. Afsluttede runder kan genåbnes eller slettes.",
     "<strong>Tilmeld:</strong> tilmelder og fjerner medlemmer og gæster, også gæster før søndag kl. 15. Gæster kan dog kun fylde op til hele 4-bolde.",
@@ -1241,7 +1250,7 @@ function vPlayers(){
     <td class="r">${count(p.id)}</td>${adm?`<td>${logins()[p.id]?`<span class="chip">Login</span> <button class="ghost sm" data-act="resetlogin" data-pid="${p.id}">Nulstil</button>`:'<span class="muted small">Ikke oprettet</span>'}</td>`:""}</tr>`}).join("");
   const missing=ps.filter(p=>p.hi==null).length;
   return `${!me&&!adm?whoCard("Vælg dit navn, så kan du rette dit eget navn og handicap."):""}<div class="card"><h2>Medlemmer</h2>
-    <p class="muted small">${adm?(isOwner()?"Som administrator kan du rette alle spillere.":"Som turneringsleder kan du rette alle spillere."):"Du kan kun rette dit eget navn og handicap."} Et nyt handicap bruges fra næste runde.</p>${missing?`<p class="chip warn">${missing} spillere mangler handicap</p>`:""}
+    <p class="muted small">${adm?(isOwner()?"Som turneringsleder kan du rette alle spillere.":"Som turneringsleder kan du rette alle spillere."):"Du kan kun rette dit eget navn og handicap."} Et nyt handicap bruges fra næste runde.</p>${missing?`<p class="chip warn">${missing} spillere mangler handicap</p>`:""}
     ${ps.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>Handicap</th>${rh}${adm?"<th>Login</th>":""}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="muted">Ingen medlemmer endnu. Tilføj gruppen herunder.</p>`}
   </div>
   ${(()=>{const gs=savedGuests();if(!gs.length&&!adm)return "";
@@ -1280,11 +1289,11 @@ function vRound(){
       <p class="muted">${esc(fmtDate(r.id))}${(r.start||startFor(r.id.slice(0,10)))?" · første start kl. "+esc(r.start||startFor(r.id.slice(0,10))):""} · ${esc(course(r.course).name)} · tee ${esc(r.tee||course(r.course).defaultTee)} · ${MATCH[r.match||"stb"]} · ${(r.players||[]).length} spillere</p>
       ${adm?`<label class="f" style="margin:4px 0 10px;max-width:260px">Dagens turneringsleder<select id="rl-leader">${leaderOpts(r.leader)}</select></label>`:""}
       <div class="flights">${fl}</div>${S.confirmEnd?"":delUi(r)}
-      ${!adm?"":`<div class="row" style="margin-top:14px">${S.confirmEnd?`<span class="small">${cf?`<strong style="color:var(--warn)">${cf} afvigelser er ikke rettet.</strong> `:""}${nap?`<strong style="color:var(--warn)">${nap} ${nap===1?"bold har":"bolde har"} ikke godkendt scorekortet.</strong> `:""}${cf||nap?"Afslut alligevel":"Afslut runden og giv sæsonpoint"}?</span><span class="spacer"></span><button data-act="noend">Fortryd</button><button class="danger" data-act="end">Ja, afslut</button>`:`<span class="spacer"></span><button class="primary" data-act="askend">Afslut runde</button>`}</div>`}</div>`;
+      ${!adm?"":`<div class="row" style="margin-top:14px">${S.confirmEnd?`<span class="small">${cf?`<strong style="color:var(--warn)">${cf} afvigelser er ikke rettet.</strong> `:""}${nap?`<strong style="color:var(--warn)">${nap} ${nap===1?"bold har":"bolde har"} ikke godkendt scorekortet.</strong> `:""}${cf||nap?"Afslut alligevel":"Afslut runden, afslør hul 16-18 og giv sæsonpoint"}?</span><span class="spacer"></span><button data-act="noend">Fortryd</button><button class="danger" data-act="end">Ja, afslut</button>`:`<span class="spacer"></span><button class="primary" data-act="askend">Afslut runde</button>`}</div>`}</div>`;
   }else if(r&&r.status==="done"){
     html+=`<div class="card"><div class="row"><span>Seneste runde: ${esc(fmtDate(r.id))} er afsluttet.</span><span class="spacer"></span>${adm&&!r.imported?`<button data-act="reopen">Genåbn</button>`:""}</div>${delUi(r)}</div>`;
   }
-  if(!adm) return html+`<div class="card"><p class="muted" style="margin:0">Kun administratoren og turneringslederne kan oprette runder, fordele bolde og afslutte runder.</p></div>`;
+  if(!adm) return html+`<div class="card"><p class="muted" style="margin:0">Kun turneringsledelsen kan oprette runder, fordele bolde og afslutte runder.</p></div>`;
   if(live) return html;
   const ps0=Object.values(D().players).filter(p=>!p.guest).sort((a,b)=>a.name.localeCompare(b.name,"da"));
   if(!ps0.length) return html+emptyCard("Tilføj spillere først","Før I kan starte en runde, skal gruppen være oprettet med navn og handicap.",`<a class="btn" href="#spillere">Gå til Spillere</a>${demoBtn()}`);
@@ -1337,7 +1346,7 @@ function vRound(){
 // Fanen Plan (administrator og turneringsledere): sæsonplan (kun administratoren), ture og events, andre baner
 function vPlanPage(){
   const own=isOwner(),adm=isAdmin();
-  const intro=`<div class="card"><h2>Sæsonplan, ture og events</h2><p class="small muted" style="margin:4px 0 0">${own?"Her planlægger du sæsonerne og banen pr. tirsdag, ture og events, og andre baner til turene. Alle medlemmer kan se planen, men kun du kan rette sæsonplanen.":adm?"Alle kan se planen. Som turneringsleder kan du rette ture, events og andre baner. Sæsonplanen retter administratoren.":"Her kan du se, hvornår og hvor vi spiller. Planen laves af administratoren og turneringslederne."}</p></div>`;
+  const intro=`<div class="card"><h2>Sæsonplan, ture og events</h2><p class="small muted" style="margin:4px 0 0">${own?"Her planlægger du sæsonerne og banen pr. tirsdag, ture og events, og andre baner til turene. Alle medlemmer kan se planen, men kun du kan rette sæsonplanen.":adm?"Alle kan se planen. Som turneringsleder kan du rette ture, events og andre baner. Sæsonplanen retter administratoren.":"Her kan du se, hvornår og hvor vi spiller. Planen laves af turneringsledelsen."}</p></div>`;
   return intro+(own?vPlan():seasonProgram())+(adm?vTrips()+vCourses():tripsOverview());
 }
 // Skrivebeskyttet sæsonprogram: tirsdagene i aktuelle og kommende sæsoner med bane, første start og finaler
