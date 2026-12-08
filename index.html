@@ -150,6 +150,7 @@ label.f{display:grid;gap:4px;font-size:13px;color:var(--muted)}
 .whobar{gap:8px;padding:2px 0}
 button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 .signlist{margin:10px 0;padding-left:22px;display:grid;gap:2px}
+.prog{margin:10px 0 6px}.prog h3{margin:0 0 4px}.prog .tbl td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}.prog .tbl td:first-child::first-letter{text-transform:uppercase}.prog tr.today td{background:var(--soft);font-weight:600}
 .signlist li span{flex:1}
 .signlist li{padding:4px 0;border-bottom:1px solid var(--line);min-height:40px;line-height:32px}
 .signlist li button{float:right;margin-left:6px}
@@ -179,7 +180,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 61</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 62</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -730,6 +731,15 @@ function signupDays(){const today=localIso(new Date());
   const sch=D().config?.schedule||{},extra=Object.keys({...(sch.dates||{}),...(sch.times||{})}).filter(d=>d>=today&&!tripOf(d));
   return [...new Set(openTuesdays().concat(fin,extra))].sort()}
 function upcomingTrips(){const today=localIso(new Date());return trips().filter(t=>t.end>=today)}
+// Baneprogram for en tur: én linje pr. dag med bane og første starttid (vises på Tilmeld og under Runde)
+function tripProgram(t){
+  const today=localIso(new Date()),ds=daysIn(t);
+  if(!ds.some(d=>t.days?.[d]))return `<p class="small muted" style="margin:8px 0">Baneprogram: banerne er ikke valgt endnu.</p>`;
+  const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("da-DK",{weekday:"long",day:"numeric",month:"long"});
+  const rows=ds.map(d=>{const c=t.days?.[d],ti=t.times?.[d];
+    return `<tr${d===today?' class="today"':""}><td>${esc(fmt(d))}${d===today?' <span class="chip">I dag</span>':""}</td><td>${c?esc(course(c).name):'<span class="muted">Ingen runde</span>'}</td><td class="r">${c&&ti?"kl. "+esc(ti):c?'<span class="muted">–</span>':""}</td></tr>`}).join("");
+  return `<div class="prog"><h3>Baneprogram</h3><table class="tbl"><thead><tr><th>Dag</th><th>Bane</th><th class="r">1. start</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function vEvents(){
   const me=myId(),adm=isAdmin(),ts=upcomingTrips();
   const members=Object.values(D().players).filter(p=>!p.guest).sort((a,b)=>a.name.localeCompare(b.name,"da"));
@@ -737,12 +747,12 @@ function vEvents(){
   const cards=ts.map(t=>{
     const id=t.id,all=Object.values((D().signups||{})[id]||{}).sort((a,b)=>(a.at||0)-(b.at||0));
     const ms=all.filter(e=>!e.guest),gs=all.filter(e=>e.guest),isIn=me&&ms.some(e=>e.id===me);
-    const cs=[...new Set(Object.values(t.days||{}).filter(Boolean))].map(c=>esc(course(c).name)).join(", ");
     const rm=e=>(adm||(!e.guest&&e.id===me)||(e.guest&&e.by===me))?` <button class="ghost sm" data-act="unsign" data-day="${id}" data-id="${e.id}" aria-label="Fjern">Fjern</button>`:"";
     const list=ms.map(e=>`<li><span>${esc(pname(e.id))}${e.id===me?" (dig)":""}</span>${rm(e)}</li>`).join("")+gs.map(e=>`<li><span>${esc(e.name)} <span class="muted small">gæst af ${esc(pname(e.by))}${e.hi!=null?", hcp "+String(e.hi).replace(".",","):""}</span></span>${rm(e)}</li>`).join("");
     return `<div class="card">
-      <div class="row"><div><h2>${esc(t.name)}</h2><div class="small muted">${esc(fmtS(t.start))}${t.end!==t.start?" til "+esc(fmtS(t.end)):""}${t.times?.[t.start]?" · første start kl. "+esc(t.times[t.start]):""}${cs?" · "+cs:""} · ${ms.length} tilmeldt${gs.length?` · ${gs.length} ${gs.length===1?"gæst":"gæster"}`:""}</div></div><span class="spacer"></span>
+      <div class="row"><div><h2>${esc(t.name)}</h2><div class="small muted">${esc(fmtS(t.start))}${t.end!==t.start?" til "+esc(fmtS(t.end)):""} · ${ms.length} tilmeldt${gs.length?` · ${gs.length} ${gs.length===1?"gæst":"gæster"}`:""}</div></div><span class="spacer"></span>
       ${me&&!D().players[me]?.guest?(isIn?`<button data-act="unsign" data-day="${id}" data-id="${me}">Afmeld mig</button>`:`<button class="primary" data-act="sign" data-day="${id}">Tilmeld mig</button>`):""}</div>
+      ${tripProgram(t)}
       ${isIn?calRow(id):""}
       ${all.length?`<ol class="signlist">${list}</ol>`:`<p class="muted">Ingen tilmeldte endnu.</p>`}
       ${adm?`<div class="row" style="margin-bottom:8px"><button class="ghost sm" data-act="tripedit" data-id="${id}">✏️ Ret</button>${S.confirmTripDel===id?`<span class="small">Slet ${esc(t.name)}?</span><button class="sm" data-act="tripnodel">Fortryd</button><button class="sm danger" data-act="tripdel" data-id="${id}">Ja, slet</button>`:`<button class="ghost sm" data-act="tripaskdel" data-id="${id}">🗑 Slet</button>`}</div>`:""}
@@ -1042,6 +1052,7 @@ function vTrips(){
     const open=S.tripOpen===t.id,ds=daysIn(t),used=[...new Set(Object.values(t.days||{}).filter(Boolean))];
     return `<div class="flight">
       <div class="row"><strong>${esc(t.name)}</strong><span class="small muted">${esc(fmtS(t.start))}${t.end!==t.start?" til "+esc(fmtS(t.end)):""}${used.length?" · "+used.map(c=>esc(course(c).name)).join(", "):""}</span><span class="spacer"></span><button class="sm" data-act="tripopen" data-id="${t.id}">${open?"Luk":"Ret"}</button></div>
+      ${open?"":tripProgram(t)}
       ${open?`<div class="row" style="margin-top:8px"><label class="f" style="flex:1 1 140px">Navn<input id="tn-${t.id}" value="${esc(t.name)}"></label>
         <label class="f">Første dag<input type="date" id="ts-${t.id}" value="${t.start}"></label><label class="f">Sidste dag<input type="date" id="te-${t.id}" value="${t.end}"></label></div>
         <h3 style="margin-top:12px">Bane pr. dag</h3>
