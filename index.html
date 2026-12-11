@@ -45,7 +45,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .brand .sub{margin-left:auto;font-size:12px;opacity:.8;text-align:right}
 nav.tabs[hidden]{display:none!important}
 nav.tabs{display:flex;gap:2px;overflow-x:auto;padding-bottom:0}
-nav.tabs a{flex:1 1 0;min-width:0;text-align:center;color:var(--board-ink);opacity:.7;text-decoration:none;font-family:var(--display);font-weight:600;font-size:clamp(13px,3.6vw,16px);letter-spacing:.03em;text-transform:uppercase;padding:8px 2px 10px;white-space:nowrap;border-bottom:3px solid transparent}
+nav.tabs a{flex:1 1 auto;min-width:0;text-align:center;color:var(--board-ink);opacity:.7;text-decoration:none;font-family:var(--display);font-weight:600;font-size:clamp(12px,3.4vw,16px);letter-spacing:.02em;text-transform:uppercase;padding:8px 2px 10px;white-space:nowrap;border-bottom:3px solid transparent}
 nav.tabs a[aria-current="page"]{opacity:1;border-bottom-color:var(--flag)}
 nav.tabs a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--flag);outline-offset:2px}
 main{padding-block:16px 48px;display:grid;gap:14px}
@@ -173,14 +173,14 @@ button.sm{min-height:32px;padding:4px 10px;font-size:13px}
   <div class="wrap">
     <div class="brand"><img src="logo.png?v=4" alt="" width="34" height="34" style="display:block"><h1>Tirsdagsklubben</h1><div class="sub" id="sub"></div></div>
     <nav class="tabs" id="tabs">
-      <a href="#live">Live</a><a href="#runde" style="flex-grow:2">Dagens runde</a><a href="#tilmeld">Tilmeld</a><a href="#spillere">Medlemmer</a><a href="#plan">Plan</a><a href="#info">Info</a>
+      <a href="#live">Live</a><a href="#runde">Dagens runde</a><a href="#tilmeld">Tilmeld</a><a href="#spillere">Medlemmer</a><a href="#plan">Plan</a><a href="#info">Info</a>
     </nav>
   </div>
 </header>
 <div id="banner"></div>
 <main class="wrap" id="view"><div class="card empty"><p class="muted">Henter runder…</p></div></main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 78</p>
+<p class="wrap note" style="text-align:center;padding-block:0 24px"><img src="logo.png?v=4" alt="" width="44" height="44" style="display:block;margin:0 auto 6px;opacity:.85">Tirsdagsklubben · web 79</p>
 
 <script>
 /* ---------- Konfiguration (let at justere) ---------- */
@@ -941,7 +941,7 @@ function vEnter0(){
     const diff=others.map(o=>({by:o.by,v:o.scores?.[p]?.[h]})).filter(o=>o.v>0&&v>0&&o.v!==v);
     const conf1=v>0&&!diff.length?(needM<2||others.some(o=>o.scores?.[p]?.[h]===v)?"ok":"one"):"";
     return `<div class="pl ${diff.length?"c":conf1}">
-      <div class="who">${esc(pname(p))}${p===me?" (dig)":""}<small>Tee ${esc(teeOf(r,p))} · spillehcp ${ph}${s>0?` · <span class="dots">${"•".repeat(s)}</span> ${s} slag her`:""}</small></div>
+      <div class="who">${esc(pname(p))}${p===me?" (dig)":""}${mk.includes(p)?` <span class="chip" style="font-size:11px;padding:1px 7px" title="Markør">✏️ Markør</span>`:""}<small>Tee ${esc(teeOf(r,p))} · spillehcp ${ph}${s>0?` · <span class="dots">${"•".repeat(s)}</span> ${s} slag her`:""}</small></div>
       <div class="step"><button data-act="dec" data-pid="${p}" aria-label="Et slag mindre">−</button>
         <div class="val" data-act="par" data-pid="${p}" role="button" tabindex="0" aria-label="Score">${v>0?v:"–"}</div>
         <button data-act="inc" data-pid="${p}" aria-label="Et slag mere">+</button></div>
@@ -957,7 +957,7 @@ function vEnter0(){
     </div>
     ${conf.length?`<div class="alert">Afvigelse på hul ${conf.join(", ")}. Tryk på hullet og ret det med din makker.</div>`:""}
     <div class="card">${pls}
-      <div class="row" style="margin-top:12px">${others.length?`<span class="chip">Makker-indtastning: ${others.map(o=>esc(pname(o.by))).join(", ")}</span>`:`<span class="chip">Ingen makker har tastet endnu</span>`}<span class="spacer"></span>
+      <div class="row" style="margin-top:12px"><span class="spacer"></span>
       ${h<17?`<button class="primary" data-act="hole" data-h="${h+2}">Næste hul</button>`:`<a class="btn primary" href="#live" style="background:var(--board);color:var(--board-ink)">Se leaderboard</a>`}</div>
     </div>
     ${(()=>{const st=flightStatus(r,fl),mineOk=!!mine.approved;
@@ -965,9 +965,11 @@ function vEnter0(){
       return `<div class="card ${st.approved?"":""}"><h3>Scorekort for bold ${fl}</h3>
       <p class="small muted" style="margin:0 0 10px">${st.approved?`<strong style="color:var(--ok,#1f7a4d)">✓ Scorekortet er godkendt.</strong> `:st.ready?"Alle huller er ens hos jer to markører. ":"Godkend kan først bruges, når I to markører har tastet alle 18 huller for alle spillerne, og der ikke er afvigelser. "}${who} Ændrer nogen en score bagefter, skal der godkendes igen.</p>
       ${mineOk?`<span class="chip">Du har godkendt</span>`:`<button class="primary" data-act="approve" ${st.ready?"":"disabled"}>Godkend scorekort</button>`}</div>`})()}
-    ${(()=>{const other=mk.find(b=>b!==me);if(!other)return mk.length<needM?`<div class="card"><h3>Skift markør</h3><p class="small muted" style="margin:0">Du er eneste markør lige nu. En anden i bolden kan trykke "Jeg er markør" under Indtast. De huller, du har tastet, bliver fyldt ud hos dem, så de bare skal tjekke dem.</p></div>`:"";
-      return `<div class="card"><h3>Skift markør</h3>${S.swapAsk?`<p class="small" style="margin:0 0 10px">Er ${esc(pname(other))} gået hjem? Så tæller ${esc(pname(other))}s tal ikke længere, og en anden i bolden kan blive markør i stedet.</p><div class="row"><button class="primary" data-act="swapmarker">Ja, skift markør</button><button class="ghost" data-act="swapask">Annuller</button></div>`:`<p class="small muted" style="margin:0 0 10px">Hvis ${esc(pname(other))} må gå hjem under runden, kan en anden i bolden overtage som markør.</p><button data-act="swapask">Skift markør</button>`}</div>`})()}
-    <div class="card"><h3>Tee i dag for bolden</h3><p class="small muted" style="margin:0 0 8px">Som markør kan du rette tee for alle i bolden.</p>${mates.map(p=>`<label class="f">${esc(pname(p))}${p===me?" (dig)":""}<select class="mate-tee" data-pid="${p}">${Object.entries(c.tees||{}).map(([t,v])=>`<option value="${t}" ${t===teeOf(r,p)?"selected":""}>${t} (CR ${String(v.cr).replace(".",",")} / slope ${v.slope})</option>`).join("")}</select></label>`).join("")}${picker}<p class="note">Bold ${fl} · ${esc(c.name)}. Du kan kun taste for din egen bold. Tryk på tallet for at sætte par.</p></div>`;
+    <div class="card"><h3>Bolden</h3><p class="small muted" style="margin:0 0 8px">Som markør kan du rette tee for alle i bolden.</p>${mates.map(p=>`<label class="f">${esc(pname(p))}${p===me?" (dig)":""}<select class="mate-tee" data-pid="${p}">${Object.entries(c.tees||{}).map(([t,v])=>`<option value="${t}" ${t===teeOf(r,p)?"selected":""}>${t} (CR ${String(v.cr).replace(".",",")} / slope ${v.slope})</option>`).join("")}</select></label>`).join("")}${picker}<p class="note">Bold ${fl} · ${esc(c.name)}. Du kan kun taste for din egen bold. Tryk på tallet for at sætte par.</p>
+    ${(()=>{const other=mk.find(b=>b!==me);
+      if(!other)return mk.length<needM?`<p class="small muted" style="margin:10px 0 0">Du er eneste markør lige nu. En anden i bolden kan trykke "Jeg er markør" under Dagens runde og får dine huller fyldt ud.</p>`:"";
+      return S.swapAsk?`<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><p class="small" style="margin:0 0 8px">Er ${esc(pname(other))} gået hjem? Så tæller ${esc(pname(other))}s tal ikke længere, og en anden i bolden kan blive markør i stedet.</p><div class="row"><button class="primary sm" data-act="swapmarker">Ja, skift markør</button><button class="ghost sm" data-act="swapask">Annuller</button></div></div>`
+        :`<div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><span class="small muted">Går ${esc(pname(other))} hjem?</span><span class="spacer"></span><button class="ghost sm" data-act="swapask">Skift markør</button></div>`})()}</div>`;
 }
 
 function vSeason(){
@@ -1019,7 +1021,7 @@ function guideCard(){
     "Vælg din tee for dagen samme sted.",
     "Tast slag pr. hul. Tryk på tallet for at sætte par med det samme.",
     "Taster de to markører forskelligt på et hul, bliver hullet rødt hos alle, og det tæller ikke, før det er rettet.",
-    "Må en markør gå hjem under runden, trykker den anden markør <strong>Skift markør</strong>. Så kan en anden i bolden trykke \"Jeg er markør\" og får de spillede huller fyldt ud, så de bare skal tjekkes.",
+    "Må en markør gå hjem under runden, trykker den anden markør <strong>Skift markør</strong> nederst i boksen <strong>Bolden</strong>. Så kan en anden i bolden trykke \"Jeg er markør\" og får de spillede huller fyldt ud, så de bare skal tjekkes.",
     "Efter hul 18 trykker begge markører <strong>Godkend scorekort</strong>. Det kan først lade sig gøre, når alle huller er ens hos dem begge."])}
   ${sec("Live",[
     "Leaderboardet opdaterer sig selv, mens der tastes. Skift mellem stableford, slag brutto og slag netto.",
